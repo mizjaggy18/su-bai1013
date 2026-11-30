@@ -1,0 +1,515 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono&family=Spectral:wght@500&display=swap" rel="stylesheet"><style>/*
+VOICE: a calm lab notebook for first-year students; clear, exact, unhurried.
+IDEA: a printed lab sheet where picture, formula and code sit side by side and share ink colours.
+PICTURE: one large live canvas per topic, with small supporting plots under it.
+COLOUR and TYPE: white paper, near-black ink, ultramarine (fit/data), red (loss), gold (tuned value); Spectral titles, Inter body, JetBrains Mono code.
+LAYOUT: topic bar, finding as title, See it / Write it / Code it / Try this bands, one column on phones.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d0e18);--panel:light-dark(#f5f6f9,#161828);--line:light-dark(#dfe2ea,#2a2d45);
+--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5d6170,#a3a6bb);
+--c1:light-dark(#1d2bd8,#7d89ff);--c2:light-dark(#c8202f,#ff6b78);--c3:light-dark(#b07c00,#f2c14e);--c4:light-dark(#14110f,#ecebf2);
+--ca:light-dark(#0f8b8d,#3fd0c9);--cb:light-dark(#e0741c,#ff9d4d);--cc:light-dark(#7b3fbf,#c39bff);
+--code:light-dark(#f3f4f8,#12142a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--c1)}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.6vw,48px)}h2{font-size:28px;margin-bottom:10px}h3{font-size:19px;margin-bottom:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.band{padding:clamp(22px,3.4vw,48px) 0;border-top:1px solid var(--line)}
+.topics{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.topics .scroll{display:flex;gap:4px;padding:8px max(4vw,16px);max-width:1240px;margin:0 auto}
+.topics a,.topics span{flex:none;font-size:13px;padding:6px 10px;border-radius:999px;text-decoration:none;color:var(--ink);border:1px solid transparent;white-space:nowrap}
+.topics a:hover{border-color:var(--line)}
+.topics a.cur{background:var(--ink);color:var(--bg)}
+.topics span{color:var(--mute);opacity:.6}
+.scroll{overflow-x:auto}
+header.hero{padding-top:clamp(22px,4vw,48px);padding-bottom:18px}
+.wk{font-size:14px;color:var(--mute);margin-bottom:8px}
+.lede{font-size:18px;color:var(--mute);max-width:68ch;margin:12px 0 0}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.fig{position:relative;min-height:340px;border-radius:10px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.fig.sm{min-height:220px}.fig.xs{min-height:170px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.cap{font-size:13px;color:var(--mute);margin:6px 2px 0}
+.ctl{display:grid;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.sl{display:block;font-size:14px}label.sl input,label.sl select{display:block;width:100%;margin-top:2px}
+label.sl b{font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:var(--c3)}
+button,select,.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+input[type=text],textarea{font:inherit;font-size:16px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat small{display:block;font-size:13px;color:var(--mute)}
+.stat b{font-size:22px;font-variant-numeric:tabular-nums;font-weight:600}
+.keys{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.key{display:inline-flex;align-items:center;gap:8px}
+.key i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.k-1{color:var(--c1)}.k-2{color:var(--c2)}.k-3{color:var(--c3)}.k-4{color:var(--c4)}
+.eq{font-size:17px;overflow-x:auto;padding:6px 0}
+.eqs{display:grid;gap:12px}
+.live{font-variant-numeric:tabular-nums;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:15px;overflow-wrap:anywhere}
+.dim{opacity:.18;transition:opacity .15s}
+.hot{opacity:1}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+pre.code{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px 0;margin:0;font:13.5px/1.55 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto}
+pre.code span{display:block;padding:0 14px 0 12px;border-left:4px solid transparent;white-space:pre}
+pre.code span.k-1{border-left-color:var(--c1);color:inherit}pre.code span.k-2{border-left-color:var(--c2);color:inherit}
+pre.code span.k-3{border-left-color:var(--c3);color:inherit}pre.code span.k-4{border-left-color:var(--c4);color:inherit}
+pre.code .cm{color:var(--mute)}
+.codehead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+details.try{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
+details.try summary{cursor:pointer;font-weight:600;min-height:28px}
+details.try summary::marker{color:var(--c3)}
+details.try .ans{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+details.try .ans summary{font-weight:500;color:var(--c1)}
+ol.tasks{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.note{font-size:13px;color:var(--mute)}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.narr{background:var(--bg);border-left:4px solid var(--c3);padding:8px 12px;border-radius:0 10px 10px 0;min-height:48px}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--mute);font-size:14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+td.n,th.n{text-align:right}
+@media(max-width:600px){h2{font-size:24px}.lede{font-size:16px}table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.topics{display:flex;align-items:center}
+.topics .scroll{flex:1}
+.thm{flex:none;margin-right:max(4vw,16px);font-size:13px;min-height:36px;padding:4px 12px;border-radius:999px;white-space:nowrap}
+.tip{position:fixed;z-index:100;max-width:min(280px,90vw);background:var(--ink);color:var(--bg);font:13px/1.4 Inter,system-ui,sans-serif;padding:7px 10px;border-radius:8px;pointer-events:none;opacity:0;transition:opacity .12s;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.tip.on{opacity:1}
+
+.slowmo{margin:0 0 16px;border-color:var(--c3)}
+.smhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.bar.sm{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:10px 0 8px}.bar.sm i{display:block;width:0;height:100%;background:var(--c3);transition:width .2s}
+.smsay{font-size:15px}
+.smcode{margin-top:10px}
+pre.code span.hl{background:light-dark(#fff3c4,#3d3214);border-left-color:var(--c3);font-weight:600}
+</style><title>Week 8b · Chatbots Lab</title>
+<style>
+.chat{display:grid;gap:8px;height:360px;overflow-y:auto;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;align-content:start}
+.msg{max-width:85%;padding:8px 12px;border-radius:14px;font-size:15px}
+.msg.u{justify-self:end;background:var(--ink);color:var(--bg);border-bottom-right-radius:4px}
+.msg.b{justify-self:start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.b small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.stage{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}
+.stage:last-child{border-bottom:0}
+.stage h3{font-family:Inter,sans-serif;font-size:14px;font-weight:600;margin:3px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font:13.5px "JetBrains Mono",monospace;padding:4px 8px;border-radius:7px;border:1.5px solid var(--line);background:var(--bg)}
+.chip.hit{border-color:var(--c1);background:light-dark(#e6e8fd,#1c2150)}
+.chip.ent{border-color:var(--c4);font-weight:600}
+.ibar{display:grid;grid-template-columns:96px minmax(0,1fr) 22px;gap:8px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.ibar .tr{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.ibar .tr i{display:block;height:100%;background:var(--c4)}
+.ibar.win{font-weight:600}
+.kw{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:center;margin:6px 0}
+.kw input{font:14px "JetBrains Mono",monospace;min-height:40px;border:2px solid var(--c3)}
+@media(max-width:600px){.stage{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<nav id="topics"></nav>
+<main>
+<header class="hero wrap">
+  <div class="wk">BAI1013 · Week 8b · Conversation platforms: chatbots</div>
+  <h1>A chatbot turns each message into an intent and its details, then fills in a reply template</h1>
+  <p class="lede">Chat with a small rule-based bot and watch every decision: which keywords matched, which intent won, which city it picked out, and when it used the previous message. Then edit its keyword lists and fix its mistakes.</p>
+</header>
+
+<section class="band"><div class="wrap">
+  <h2>See it</h2>
+  <div class="grid">
+    <div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <form id="cf" class="row" style="margin-top:8px"><input type="text" id="cin" placeholder="Type a message, e.g. book a flight to Kuching" style="flex:1" aria-label="Message"><button class="pri">Send</button></form>
+      <div class="row" style="margin-top:8px" id="quick"></div>
+    </div>
+    <div class="card">
+      <h3>How the bot decided <span class="note" id="whyfor"></span></h3>
+      <div id="why"><p class="note">Send a message to see the decision.</p></div>
+    </div>
+  </div>
+  <div id="slowmo"></div>
+  <div class="grid" style="margin-top:16px">
+    <div class="card ctl">
+      <h3 style="margin:0">Bot settings</h3>
+      <label class="row" style="gap:6px"><input type="checkbox" id="stemon" checked> Match word stems (so "booking" matches "book")</label>
+      <label class="row" style="gap:6px"><input type="checkbox" id="ctxon" checked> Use conversation context (remember the last intent)</label>
+      <label class="row" style="gap:6px"><input type="checkbox" id="slot" checked> Ask for a missing city</label>
+      <div class="row"><button id="clear">Clear chat</button><button id="kreset">Reset keywords</button></div>
+    </div>
+    <div class="card">
+      <h3>Keyword lists (edit them)</h3>
+      <p class="note" style="margin-top:0">Comma-separated. Changes apply to the next message you send.</p>
+      <div id="kws" class="k-3"></div>
+      <p class="note">Cities the bot knows (entities): <span id="cities"></span></p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Write it</h2>
+  <div id="keys"></div>
+  <div class="eqs card">
+    <div class="eq">\( s_c = \sum_{t \,\in\, \class{k-1}{\text{tokens}}} \big[\, t \in \class{k-3}{K_c} \,\big] \qquad \text{(score of intent } c\text{: how many of its keywords } K_c \text{ appear)}\)</div>
+    <div class="eq">\( \class{k-4}{\text{intent}} = \begin{cases} \arg\max_c s_c & \text{if } \max_c s_c > 0 \\ \class{k-2}{\text{previous intent}} & \text{if no match but an entity was found (context)} \\ \class{k-2}{\text{fallback}} & \text{otherwise} \end{cases}\)</div>
+    <div class="eq">\( \class{k-4}{\text{reply}} = \text{template}_{\class{k-4}{\text{intent}}}(\text{entity}) \qquad \text{e.g. template}_{\text{weather}}(\text{city}) = \text{“The weather in \{city\} …”}\)</div>
+    <div class="live" id="live">Send a message to see the numbers.</div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>Code it</h2><p class="note">Both tabs use the keyword lists and settings on screen.</p><div id="code"></div></div></section>
+<section class="band"><div class="wrap"><h2>Try this</h2><ol class="tasks" id="tasks"></ol></div></section>
+</main>
+<footer id="foot"></footer>
+<script>// Shared core for BAI1013 interactive labs. Inlined into every page by build.py.
+window.L = (() => {
+  const TOPICS = [
+    ['index.html', 'Home'],
+    ['week01.html', '1 · What is AI'], ['week02.html', '2 · Python & NumPy'], ['week03a.html', '3a · Files'], ['week03b.html', '3b · APIs'],
+    ['week04.html', '4 · AI, ML, DL & ANNs'], ['week05.html', '5 · Linear Regression'], ['week06.html', '6 · Classification'],
+    ['week07.html', '7 · Clustering'], ['week08a.html', '8a · NLP'], ['week08b.html', '8b · Chatbots'], ['week09.html', '9 · CNNs'],
+    ['week10.html', '10 · Transfer Learning']];
+  const L = { TOPICS, key: 0, onKey: [], onTheme: [], TIPS: {} };
+
+  L.nav = (cur) => {
+    const n = document.getElementById('topics'); if (!n) return;
+    n.className = 'topics';
+    n.innerHTML = '<div class="scroll">' + TOPICS.map(([h, t]) =>
+      `<a href="${h}"${h === cur ? ' class="cur" aria-current="page"' : ''}>${t}</a>`).join('') + '</div>';
+    const c = n.querySelector('.cur'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' });
+    // theme switch: Auto -> Light -> Dark, remembered in this browser
+    const root = document.documentElement, viewer = root.dataset.theme || '';
+    const names = { auto: 'Theme: Auto', light: 'Theme: Light', dark: 'Theme: Dark' };
+    const apply = (m) => { if (m === 'auto') { if (viewer) root.dataset.theme = viewer; else delete root.dataset.theme; } else root.dataset.theme = m; btn.textContent = names[m]; btn.dataset.mode = m; L.onTheme.forEach(f => f()); };
+    const btn = document.createElement('button'); btn.className = 'thm'; btn.id = 'theme-btn'; n.appendChild(btn);
+    let mode = 'auto'; try { mode = localStorage.getItem('bai1013-theme') || 'auto'; } catch (e) { }
+    apply(mode);
+    btn.addEventListener('click', () => { const nx = { auto: 'light', light: 'dark', dark: 'auto' }[btn.dataset.mode]; try { localStorage.setItem('bai1013-theme', nx); } catch (e) { } apply(nx); });
+    const f = document.getElementById('foot');
+    if (f) f.innerHTML = '<div class="wrap">Dr. Wan Siti Halimatul Munirah Wan Ahmad · BAI1013 Introduction to Artificial Intelligence · ' +
+      'Department of Data Science and Artificial Intelligence, School of Computing and Artificial Intelligence, Sunway University</div>';
+  };
+
+  // seeded RNG
+  L.rng = (seed) => {
+    let a = seed >>> 0;
+    const r = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    r.n = () => { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    return r;
+  };
+  L.fmt = (x, d = 2) => (Math.abs(x) < 1e-12 ? 0 : x).toFixed(d);
+  L.esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let probe = null;
+  L.col = (v) => { // resolve a CSS variable (may use light-dark()) to an rgb() string
+    if (!probe) { probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe); }
+    probe.style.color = ''; probe.style.color = `var(${v})`; return getComputedStyle(probe).color || '#888';
+  };
+  L.C = () => ({ c1: L.col('--c1'), c2: L.col('--c2'), c3: L.col('--c3'), c4: L.col('--c4'), ca: L.col('--ca'), cb: L.col('--cb'), cc: L.col('--cc'),
+    ink: L.col('--ink'), mute: L.col('--mute'), line: L.col('--line'), bg: L.col('--bg'), panel: L.col('--panel') });
+  L.alpha = (c, a) => { // works for #rrggbb
+    if (c[0] !== '#' || c.length < 7) return c; const n = parseInt(c.slice(1, 7), 16);
+    return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+  };
+  const toHex = (s) => { const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/); if (!m) return s; return '#' + [m[1], m[2], m[3]].map(x => (+x).toString(16).padStart(2, '0')).join(''); };
+  const _col = L.col; L.col = (v) => toHex(_col(v));
+
+  // canvas with DPR + resize
+  const canvases = [];
+  L.canvas = (fig, draw) => {
+    const cv = document.createElement('canvas'); fig.appendChild(cv);
+    const o = { cv, ctx: cv.getContext('2d'), W: 0, H: 0 };
+    o.redraw = () => {
+      const r = fig.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+      if (!r.width) return;
+      o.W = r.width; o.H = r.height; cv.width = Math.round(o.W * d); cv.height = Math.round(o.H * d);
+      o.ctx.setTransform(d, 0, 0, d, 0, 0); o.ctx.clearRect(0, 0, o.W, o.H);
+      try { draw(o.ctx, o.W, o.H, L.C()); } catch (e) { console.error(e); }
+    };
+    const ro = new ResizeObserver(() => o.redraw()); ro.observe(fig);
+    o.pos = (ev) => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+    canvases.push(o); return o;
+  };
+  L.redrawAll = () => canvases.forEach(c => c.redraw());
+  new MutationObserver(() => L.redrawAll()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => L.redrawAll());
+
+  // axes: returns mapping {x(),y(),ix(),iy(),box}
+  L.axes = (ctx, W, H, xr, yr, C, o = {}) => {
+    const p = { l: o.l ?? 46, r: o.r ?? 12, t: o.t ?? 12, b: o.b ?? 34 };
+    const bx = { x: p.l, y: p.t, w: W - p.l - p.r, h: H - p.t - p.b };
+    const X = v => bx.x + (v - xr[0]) / (xr[1] - xr[0]) * bx.w;
+    const Y = v => bx.y + bx.h - (v - yr[0]) / (yr[1] - yr[0]) * bx.h;
+    const m = { x: X, y: Y, ix: px => xr[0] + (px - bx.x) / bx.w * (xr[1] - xr[0]), iy: py => yr[0] + (bx.y + bx.h - py) / bx.h * (yr[1] - yr[0]), box: bx };
+    if (o.none) return m;
+    ctx.save(); ctx.strokeStyle = C.line; ctx.fillStyle = C.mute; ctx.lineWidth = 1; ctx.font = '12px Inter,sans-serif';
+    const ticks = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const s = [1, 2, 5, 10].map(k => k * st).find(k => (b - a) / k <= n) || st * 10; const out = []; for (let v = Math.ceil(a / s) * s; v <= b + 1e-9; v += s) out.push(+v.toFixed(10)); return out; };
+    const nx = W < 420 ? 4 : 7, ny = H < 220 ? 3 : 5;
+    ctx.textAlign = 'center';
+    for (const v of (o.xt || ticks(xr[0], xr[1], nx))) { const x = X(v); ctx.globalAlpha = .6; ctx.beginPath(); ctx.moveTo(x, bx.y); ctx.lineTo(x, bx.y + bx.h); ctx.stroke(); ctx.globalAlpha = 1; ctx.fillText(o.xf ? o.xf(v) : +v.toFixed(4), x, bx.y + bx.h + 15); }
+    ctx.textAlign = 'right';
+    for (const v of (o.yt || ticks(yr[0], yr[1], ny))) { const y = Y(v); ctx.globalAlpha = .6; ctx.beginPath(); ctx.moveTo(bx.x, y); ctx.lineTo(bx.x + bx.w, y); ctx.stroke(); ctx.globalAlpha = 1; ctx.fillText(o.yf ? o.yf(v) : +v.toFixed(4), bx.x - 6, y + 4); }
+    ctx.strokeStyle = C.mute; ctx.strokeRect(bx.x, bx.y, bx.w, bx.h);
+    ctx.fillStyle = C.ink; ctx.font = '13px Inter,sans-serif';
+    if (o.xl) { ctx.textAlign = 'center'; ctx.fillText(o.xl, bx.x + bx.w / 2, H - 4); }
+    if (o.yl) { ctx.save(); ctx.translate(12, bx.y + bx.h / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText(o.yl, 0, 0); ctx.restore(); }
+    ctx.restore(); return m;
+  };
+  L.dot = (ctx, x, y, r, fill, stroke) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); } };
+  L.line = (ctx, pts, col, w = 2, dash) => { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; if (dash) ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.restore(); };
+  L.text = (ctx, s, x, y, col, al = 'left', f = '13px Inter,sans-serif') => { ctx.save(); ctx.fillStyle = col; ctx.font = f; ctx.textAlign = al; ctx.fillText(s, x, y); ctx.restore(); };
+  // emphasis for canvas: 1 if no key or key matches, else faded
+  L.em = (k) => (!L.key || L.key === k) ? 1 : 0.2;
+
+  // key buttons: [{k, label}]
+  L.keys = (el, keys) => {
+    el.className = 'keys';
+    el.innerHTML = keys.map(o => `<button class="key" data-k="${o.k}" aria-pressed="false"><i style="background:var(--c${o.k})"></i>${o.label}</button>`).join('') +
+      '<span class="note" style="align-self:center">Hover or tap a key to light up the matching equation, code and picture.</span>';
+    const set = (k) => {
+      L.key = k;
+      el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.k === k)));
+      document.querySelectorAll('main .k-1, main .k-2, main .k-3, main .k-4').forEach(n => {
+        if (n.closest('.keys')) return;
+        const on = !k || n.classList.contains('k-' + k);
+        n.classList.toggle('dim', !on);
+      });
+      L.redrawAll(); L.onKey.forEach(f => f(k));
+    };
+    let sticky = 0;
+    el.querySelectorAll('button').forEach(b => {
+      const k = +b.dataset.k;
+      b.addEventListener('mouseenter', () => { if (!sticky) set(k); });
+      b.addEventListener('mouseleave', () => { if (!sticky) set(0); });
+      b.addEventListener('click', () => { sticky = sticky === k ? 0 : k; set(sticky); });
+    });
+    L.setKey = set;
+  };
+
+  // code tabs: tabs = [{name, gen}] ; gen() returns array of lines; a line starting "§N " is tagged with key N
+  L.code = (el, tabs) => {
+    let cur = 0;
+    el.innerHTML = `<div class="codehead"><div class="tabs" role="tablist">${tabs.map((t, i) => `<button role="tab" aria-selected="${i === 0}" data-i="${i}">${t.name}</button>`).join('')}</div>
+      <button class="copy">Copy this tab</button></div><pre class="code"></pre><p class="note copied" aria-live="polite"></p>`;
+    const pre = el.querySelector('pre'), msg = el.querySelector('.copied');
+    let plain = '';
+    const render = () => {
+      const lines = tabs[cur].gen();
+      plain = lines.map(s => s.replace(/^§\d /, '')).join('\n');
+      pre.innerHTML = lines.map(s => {
+        const m = s.match(/^§(\d) /); const k = m ? m[1] : 0; const t = m ? s.slice(3) : s;
+        let h = L.esc(t); const ci = t.indexOf('#');
+        if (ci >= 0 && !/['"][^'"]*#/.test(t.slice(0, ci + 1))) h = L.esc(t.slice(0, ci)) + '<i class="cm" style="font-style:normal">' + L.esc(t.slice(ci)) + '</i>';
+        return `<span${k ? ` class="k-${k}${L.key && +k !== L.key ? ' dim' : ''}"` : ''}>${h || ' '}</span>`;
+      }).join('');
+    };
+    el.querySelectorAll('[role=tab]').forEach(b => b.addEventListener('click', () => {
+      cur = +b.dataset.i; el.querySelectorAll('[role=tab]').forEach(x => x.setAttribute('aria-selected', String(x === b))); render();
+    }));
+    el.querySelector('.copy').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(plain); msg.textContent = 'Copied.'; }
+      catch (e) { msg.textContent = 'Copy was blocked here. Select the code and copy it by hand.'; }
+      setTimeout(() => msg.textContent = '', 2500);
+    });
+    render(); return render;
+  };
+
+  // simple slider binding: returns getter
+  L.slider = (id, fmt, on) => {
+    const s = document.getElementById(id), o = document.getElementById(id + 'v');
+    const up = () => { if (o) o.textContent = fmt ? fmt(+s.value) : s.value; on && on(+s.value); };
+    s.addEventListener('input', up); if (o) o.textContent = fmt ? fmt(+s.value) : s.value;
+    return () => +s.value;
+  };
+  L.sigmoid = z => 1 / (1 + Math.exp(-z));
+
+  // slow-motion player. script() returns [{say: string, run: fn, ms?: number}]; it is built fresh on Restart / first Play.
+  L.slowmo = (el, o) => {
+    el.className = 'card slowmo';
+    // place the player at the top of its section, straight under the section heading
+    const h2 = el.closest('.wrap') && el.closest('.wrap').querySelector(':scope > h2'); if (h2) h2.after(el);
+    el.innerHTML = `<div class="smhead"><h3>Slow motion: ${o.title}</h3><span class="note sc"></span></div>
+      <p class="note" style="margin:2px 0 8px">${o.intro}</p>
+      <div class="row"><button class="pri smplay" data-tip="Play the process step by step with narration. Press again to pause.">▶ Play</button>
+      <button class="smnext" data-tip="Do just the next step, then stop, so you can explain it.">Next step</button>
+      <button class="smreset" data-tip="Go back to the start of the slow-motion sequence, using the current settings.">Restart</button>
+      <label class="row" style="gap:6px;font-size:14px">Speed <select class="smspd" aria-label="Slow-motion speed"><option value="2">0.5×</option><option value="1" selected>1×</option><option value="0.5">2×</option></select></label></div>
+      <div class="bar sm"><i></i></div><div class="narr smsay" aria-live="polite">Press Play to start.</div><pre class="code smcode" hidden></pre>`;
+    const q = s => el.querySelector(s); let steps = null, i = 0, timer = null;
+    const stop = () => { clearTimeout(timer); timer = null; q('.smplay').textContent = '▶ Play'; };
+    const fresh = () => { steps = o.script(); i = 0; };
+    const show = () => { q('.sc').textContent = steps ? `Step ${Math.min(i, steps.length)} of ${steps.length}` : ''; q('.bar i').style.width = steps ? (100 * i / steps.length) + '%' : '0'; };
+    const one = () => {
+      if (!steps || i >= steps.length) fresh();
+      const s = steps[i++]; try { s.run && s.run(); } catch (e) { console.error(e); }
+      q('.smsay').innerHTML = typeof s.say === 'function' ? s.say() : s.say; show();
+      // optional code for this step: lines starting with "» " are the new / important lines
+      const cl = typeof s.code === 'function' ? s.code() : s.code, pc = q('.smcode');
+      if (cl) { pc.hidden = false; pc.innerHTML = cl.map(l => { const hl = l.startsWith('» '), x = hl ? l.slice(2) : l, ci = x.indexOf('#'); const h = ci >= 0 ? L.esc(x.slice(0, ci)) + '<i class="cm" style="font-style:normal">' + L.esc(x.slice(ci)) + '</i>' : L.esc(x); return `<span class="${hl ? 'hl' : ''}">${h || ' '}</span>`; }).join(''); }
+      else if (o.keepCode !== true) pc.hidden = true;
+      return s;
+    };
+    const loop = () => { const s = one(); if (i >= steps.length) { stop(); q('.smplay').textContent = '▶ Play again'; return; } timer = setTimeout(loop, (s.ms || 1400) * +q('.smspd').value); };
+    q('.smplay').onclick = () => { if (timer) { stop(); return; } if (!steps || i >= steps.length) fresh(); q('.smplay').textContent = '❚❚ Pause'; loop(); };
+    q('.smnext').onclick = () => { stop(); one(); };
+    q('.smreset').onclick = () => { stop(); fresh(); o.reset && o.reset(); q('.smsay').textContent = 'Back at the start. Press Play or Next step.'; q('.smcode').hidden = true; show(); };
+    L.smStop = stop;
+  };
+
+  // hover tips for every button: data-tip, then L.TIPS['#id'], then L.TIPS[visible text], then built-in tips
+  const tipFor = (b) => {
+    if (b.dataset.tip) return b.dataset.tip;
+    const txt = b.textContent.trim();
+    if (b.id && L.TIPS['#' + b.id]) return typeof L.TIPS['#' + b.id] === 'function' ? L.TIPS['#' + b.id](b) : L.TIPS['#' + b.id];
+    if (L.TIPS[txt]) return L.TIPS[txt];
+    if (b.id === 'theme-btn') return 'Switch the colour theme: Auto (follows your device), Light or Dark. Your choice is remembered on this device.';
+    if (b.classList.contains('key')) return `Highlight "${txt}" in the equations, the code and the picture together. Click to keep it on; click again to turn it off.`;
+    if (b.classList.contains('copy')) return 'Copy the code in this tab, with the current settings, so you can paste it into Jupyter or Colab.';
+    if (b.getAttribute('role') === 'tab' && b.closest('#code')) return `Show the code written with ${txt}. It updates whenever you change a control.`;
+    return '';
+  };
+  let tipEl = null, tipT = null;
+  const showTip = (b) => {
+    const s = tipFor(b); if (!s) return;
+    if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'tip'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl); }
+    tipEl.textContent = s; tipEl.classList.add('on');
+    const r = b.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    let x = r.left + r.width / 2 - w / 2; x = Math.max(8, Math.min(innerWidth - w - 8, x));
+    let y = r.top - h - 8; if (y < 8) y = r.bottom + 8;
+    tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
+  };
+  const hideTip = () => { if (tipEl) tipEl.classList.remove('on'); clearTimeout(tipT); };
+  document.addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('button'); if (b && e.pointerType === 'mouse') showTip(b); });
+  document.addEventListener('pointerout', e => { const b = e.target.closest && e.target.closest('button'); if (b && e.pointerType === 'mouse' && !b.contains(e.relatedTarget)) hideTip(); });
+  document.addEventListener('focusin', e => { const b = e.target.closest && e.target.closest('button'); if (b && b.matches(':focus-visible')) showTip(b); });
+  document.addEventListener('focusout', hideTip);
+  document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('button'); if (b && e.pointerType !== 'mouse') { clearTimeout(tipT); tipT = setTimeout(() => { showTip(b); tipT = setTimeout(hideTip, 2600); }, 350); } });
+  document.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse' && tipEl && !tipEl.classList.contains('on')) clearTimeout(tipT); });
+  addEventListener('scroll', hideTip, { passive: true });
+  return L;
+})();
+window.MathJax = { tex: { inlineMath: [['\\(', '\\)']] }, svg: { fontCache: 'global', scale: 1.02 }, startup: { typeset: true } };
+</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<script>{
+L.nav('week08b.html');
+const $ = id => document.getElementById(id);
+const DEFAULT = { greeting: ['hi', 'hello', 'hey', 'morning', 'salam'], weather: ['weather', 'rain', 'hot', 'temperature', 'forecast', 'sunny'], book_flight: ['book', 'flight', 'fly', 'ticket', 'travel'], thanks: ['thank', 'thanks', 'appreciate'], goodbye: ['bye', 'goodbye', 'later'] };
+let KW = JSON.parse(JSON.stringify(DEFAULT));
+const CITIES = ['kuala lumpur', 'penang', 'kuching', 'kota kinabalu', 'johor bahru', 'london', 'tokyo', 'singapore', 'ipoh', 'melaka'];
+const RESP = { greeting: () => 'Hi there! Ask me about the weather or booking a flight.',
+  weather: e => e ? `The weather in ${e} today: sunny with afternoon showers, 31 °C. (Sample reply: a real bot would call a weather API, as in Week 3b.)` : ($('slot').checked ? 'Which city do you want the weather for?' : 'The weather today: sunny with afternoon showers.'),
+  book_flight: e => e ? `Okay, searching flights to ${e}. What date would you like to travel?` : ($('slot').checked ? 'Sure. Where would you like to fly to?' : 'Okay, searching flights.'),
+  thanks: () => "You're welcome!", goodbye: () => 'Goodbye, and good luck with your studies!', fallback: () => "Sorry, I didn't understand. I can help with greetings, weather and flights." };
+const TPL = { greeting: 'Hi there! …', weather: 'The weather in {city} …', book_flight: 'Searching flights to {city} …', thanks: "You're welcome!", goodbye: 'Goodbye …', fallback: "Sorry, I didn't understand …" };
+function stem(w) { if (/'s$/.test(w)) return w.slice(0, -2); if (w.length <= 3) return w; if (/ies$/.test(w)) return w.slice(0, -3) + 'i'; if (/ing$/.test(w) && w.length > 5) { let s = w.slice(0, -3); if (/(.)\1$/.test(s) && !/[lsz]$/.test(s)) s = s.slice(0, -1); return s; } if (/ed$/.test(w) && w.length > 4) return w.slice(0, -2); if (/s$/.test(w) && !/ss$/.test(w)) return w.slice(0, -1); return w; }
+const tokenize = s => { const o = []; s.replace(/\w+(?=n't)|n't|\w+(?:'\w+)?|[^\w\s]/g, m => o.push(m)); return o; };
+let lastIntent = null, last = null;
+function bot(msg) {
+  const low = msg.toLowerCase(), tok = tokenize(low).filter(t => /\w/.test(t)), useStem = $('stemon').checked;
+  const st = tok.map(t => useStem ? stem(t) : t);
+  const hits = {}; const scores = {};
+  Object.entries(KW).forEach(([k, kw]) => { scores[k] = 0; kw.forEach(w => { const sw = useStem ? stem(w) : w; tok.forEach((t, i) => { if (t === w || st[i] === sw) { if (!hits[i]) hits[i] = k; } }); if (tok.includes(w) || st.includes(sw)) scores[k]++; }); });
+  const ent = CITIES.find(c => new RegExp('\\b' + c + '\\b').test(low)), E = ent ? ent.replace(/\b\w/g, m => m.toUpperCase()) : null;
+  const best = Object.entries(scores).reduce((a, b) => b[1] > a[1] ? b : a, ['fallback', 0]);
+  let intent = best[1] > 0 ? best[0] : 'fallback', how = best[1] > 0 ? 'top score' : 'no keyword matched';
+  const tie = best[1] > 0 && Object.values(scores).filter(v => v === best[1]).length > 1;
+  if (intent === 'fallback' && E && $('ctxon').checked && (lastIntent === 'weather' || lastIntent === 'book_flight')) { intent = lastIntent; how = 'context: no keyword, but a city and a previous intent'; }
+  const prev = lastIntent; lastIntent = intent;
+  const r = { msg, tok, st, hits, scores, E, intent, how, tie, prev, text: RESP[intent](E) };
+  last = r; return r;
+}
+function why(r) {
+  const mx = Math.max(1, ...Object.values(r.scores));
+  $('whyfor').textContent = `for "${r.msg}"`;
+  $('why').innerHTML =
+    `<div class="stage"><h3 class="k-1">1 · Tokens</h3><div class="chips">${r.tok.map((t, i) => `<span class="chip k-1 ${r.hits[i] ? 'hit' : ''} ${r.E && r.E.toLowerCase().split(' ').includes(t) ? 'ent' : ''}" title="${r.hits[i] ? 'keyword of ' + r.hits[i] : ''}">${L.esc(t)}${$('stemon').checked && r.st[i] !== t ? ` <small>→ ${L.esc(r.st[i])}</small>` : ''}</span>`).join('') || '<span class="note">(no words)</span>'}</div></div>` +
+    `<div class="stage"><h3>2 · Intent scores</h3><div style="display:grid;gap:5px">${Object.entries(r.scores).map(([k, v]) => `<div class="ibar ${k === r.intent ? 'win k-4' : ''}"><span>${k}</span><div class="tr"><i style="width:${100 * v / mx}%"></i></div><b>${v}</b></div>`).join('')}</div></div>` +
+    `<div class="stage"><h3>3 · Entity</h3><div class="chips">${r.E ? `<span class="chip ent">city = ${L.esc(r.E)}</span>` : '<span class="note">no city found</span>'}</div></div>` +
+    `<div class="stage"><h3 class="k-4">4 · Intent</h3><div><b class="k-4">${r.intent}</b> <span class="note ${r.how.startsWith('context') || r.intent === 'fallback' ? 'k-2' : ''}">(${L.esc(r.how)}${r.tie ? '; tie, so the first intent in the list wins' : ''})</span></div></div>` +
+    `<div class="stage"><h3 class="k-4">5 · Reply</h3><div><span class="note">template: </span><code>${L.esc(TPL[r.intent])}</code></div></div>`;
+  $('live').innerHTML = `<span class="k-1">tokens = [${r.tok.map(t => "'" + L.esc(t) + "'").join(', ')}]</span>; ` + Object.entries(r.scores).map(([k, v]) => `s<sub>${k}</sub> = ${v}`).join(', ') +
+    `; max = ${Math.max(...Object.values(r.scores))} → <span class="k-4">intent = ${r.intent}</span>${r.how.startsWith('context') ? ` <span class="k-2">(no match, so the previous intent "${r.prev}" is reused)</span>` : r.intent === 'fallback' ? ' <span class="k-2">(fallback)</span>' : ''}; entity = ${r.E ? L.esc(r.E) : 'none'}.`;
+  if (L.key) L.setKey(L.key);
+}
+function say(m) {
+  const ch = $('chat'); ch.insertAdjacentHTML('beforeend', `<div class="msg u">${L.esc(m)}</div>`); const r = bot(m);
+  ch.insertAdjacentHTML('beforeend', `<div class="msg b">${L.esc(r.text)}<small>intent: ${r.intent}${r.E ? ' · city: ' + L.esc(r.E) : ''}</small></div>`); ch.scrollTop = ch.scrollHeight; why(r); code();
+}
+function kwUI() {
+  $('kws').innerHTML = Object.entries(KW).map(([k, v]) => `<label class="kw"><span>${k}</span><input type="text" data-k="${k}" value="${L.esc(v.join(', '))}" aria-label="keywords for ${k}"></label>`).join('');
+  $('kws').querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => { KW[inp.dataset.k] = inp.value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean); code(); }));
+}
+$('cities').textContent = CITIES.map(c => c.replace(/\b\w/g, m => m.toUpperCase())).join(', ');
+$('cf').addEventListener('submit', e => { e.preventDefault(); const v = $('cin').value.trim(); if (v) { say(v); $('cin').value = ''; } });
+const QUICK = ['hello', "what's the weather?", 'Kuching', 'book a flight to Penang', 'is it going to pour in Ipoh?', 'thanks, bye'];
+$('quick').innerHTML = QUICK.map(q => `<button data-q="${L.esc(q)}">${L.esc(q)}</button>`).join('');
+document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => say(b.dataset.q));
+$('clear').onclick = () => { $('chat').innerHTML = ''; lastIntent = null; };
+$('kreset').onclick = () => { KW = JSON.parse(JSON.stringify(DEFAULT)); kwUI(); code(); };
+const py = v => JSON.stringify(v);
+const NREP = { greeting: 'Hi there! Ask me about the weather or flights.', weather: 'Which city do you want the weather for?', book_flight: 'Where would you like to fly to?', thanks: "You're welcome!", goodbye: 'Goodbye!' };
+const code = L.code($('code'), [
+  { name: 'Python intent bot', gen: () => ['import re', '', '§3 intents = {', ...Object.entries(KW).map(([k, v]) => `§3     "${k}": ${py(v)},`), '§3 }',
+    `cities = ${py(CITIES)}`, ...($('stemon').checked ? ['def stem(w):                     # a very small stemmer', '    for suf in ("ing", "ed", "s"):', '        if w.endswith(suf) and len(w) > len(suf) + 2:', '            return w[: -len(suf)]', '    return w'] : ['def stem(w): return w             # stemming switched off']),
+    'last_intent = None', '', 'def reply(msg):', '    global last_intent',
+    '§1     tokens = re.findall(r"\\w+", msg.lower())', '    stems = [stem(t) for t in tokens]',
+    '§1     scores = {c: sum(1 for k in kws if k in tokens or stem(k) in stems) for c, kws in intents.items()}',
+    '    city = next((c.title() for c in cities if re.search(r"\\b" + c + r"\\b", msg.lower())), None)',
+    '§4     intent = max(scores, key=scores.get) if max(scores.values()) > 0 else "fallback"',
+    ...($('ctxon').checked ? ['§2     if intent == "fallback" and city and last_intent in ("weather", "book_flight"):', '§2         intent = last_intent                       # use context from the last turn'] : []),
+    '    last_intent = intent',
+    '§4     templates = {"greeting": "Hi there!", "weather": "The weather in {city} ...",',
+    '§4                  "book_flight": "Searching flights to {city} ...", "thanks": "You\'re welcome!",',
+    '§4                  "goodbye": "Goodbye!", "fallback": "Sorry, I didn\'t understand."}',
+    ...($('slot').checked ? ['§2     if intent in ("weather", "book_flight") and not city:', '§2         return "Which city?"                          # ask for the missing entity'] : []),
+    '§4     return templates[intent].format(city=city)', '',
+    `for m in ${py(last ? [last.msg] : ['hello', 'book a flight to Penang'])}:`, '    print(m, "->", reply(m))'] },
+  { name: 'NLTK Chat (slides)', gen: () => ['from nltk.chat.util import Chat, reflections', '',
+    '# NLTK matches regular expressions in order; the first pattern that fits wins.', '# It has no entity slots or memory, so a reply cannot name the city you typed.',
+    '§3 pairs = [', ...Object.entries(KW).filter(([, v]) => v.length).map(([k, v]) => `§3     [r"(?i).*\\b(${v.map(w => w.replace(/[^\w]/g, '')).join('|')})\\b.*", ["${NREP[k]}"]],`),
+    '§2     [r"(.*)", ["Sorry, I didn\'t understand."]],        # fallback: matches anything', '§3 ]', '',
+    'chat = Chat(pairs, reflections)', 'print(chat.respond("' + (last ? last.msg.replace(/"/g, '\\"') : 'hello') + '"))', '# chat.converse()   # interactive loop in a terminal'] }]);
+L.keys($('keys'), [{ k: 1, label: 'Tokens and matches' }, { k: 3, label: 'Keyword lists' }, { k: 2, label: 'Context and fallback' }, { k: 4, label: 'Intent and reply' }]);
+['stemon', 'ctxon', 'slot'].forEach(id => $(id).addEventListener('change', () => code()));
+Object.assign(L.TIPS, {
+  'Send': 'Send your message to the bot. The panel on the right shows how it chose its reply.',
+  '#clear': 'Remove all messages and forget the last intent, so context starts fresh.',
+  '#kreset': 'Put back the original keyword lists for every intent.',
+  ...Object.fromEntries(QUICK.map(q => [q, `Send "${q}" to the bot.`])) });
+L.slowmo($('slowmo'), { title: 'six messages, one mistake, one fix',
+  intro: 'Sends six messages in turn and explains each decision. Then it fixes the bot\'s mistake by adding a keyword, and sends the failed message again.',
+  script: () => {
+    const msgs = [
+      ['hello', '"hello" is one of the greeting keywords, so s<sub>greeting</sub> = 1 and every other score is 0. <span class="k-4">Intent = greeting.</span>'],
+      ["what's the weather?", '"weather" scores 1 for the weather intent. The bot looks for a city entity, finds none, and asks for it (slot filling).'],
+      ['Kuching', 'No keyword matches, so every score is 0. But a city was found and the last intent was weather, so the bot reuses it: <span class="k-2">context from the previous turn</span>.'],
+      ['book a flight to Penang', '"book" and "flight" both match, so s<sub>book_flight</sub> = 2, and "Penang" fills the city slot. One message gives both the intent and the entity.'],
+      ['is it going to pour in Ipoh?', '"pour" is not a keyword, so nothing matches. Context then picks the previous intent, book_flight, and the bot offers flights to Ipoh: <span class="k-2">a mistake</span>.'],
+      ['thanks, bye', '"thanks" matches two thanks keywords ("thanks", and "thank" through its stem), so s<sub>thanks</sub> = 2, while "bye" gives s<sub>goodbye</sub> = 1. Thanks wins and the goodbye is ignored: a bot that picks one intent per message cannot handle two requests at once.']];
+    return [{ say: 'Start: the chat is cleared and the keyword lists are reset.', run: () => { $('chat').innerHTML = ''; lastIntent = null; KW = JSON.parse(JSON.stringify(DEFAULT)); kwUI(); ['stemon', 'ctxon', 'slot'].forEach(id => $(id).checked = true); code(); }, ms: 2400 },
+      ...msgs.map(([m, s]) => ({ say: `You: "${L.esc(m)}". ` + s, run: () => say(m), ms: 4200 })),
+      { say: '<span class="k-3">The fix</span>: add "pour" to the weather keywords (watch the gold box under Keyword lists).', run: () => { KW.weather = [...KW.weather.filter(w => w !== 'pour'), 'pour']; kwUI(); code(); }, ms: 3200 },
+      { say: 'Same message again: now "pour" scores 1 for weather, and "Ipoh" fills the city. <span class="k-4">Correct.</span> A rule-based bot only knows the words someone listed; an AI-driven bot learns synonyms from many labelled example messages.', run: () => say('is it going to pour in Ipoh?'), ms: 4600 }];
+  }, reset: () => { $('chat').innerHTML = ''; lastIntent = null; KW = JSON.parse(JSON.stringify(DEFAULT)); kwUI(); say('hi'); } });
+const T = [
+  ['Send "what\'s the weather?" and then just "Penang". Now untick "Use conversation context" and do it again. What changes?', 'With context on, "Penang" has no keyword, so the bot reuses the previous intent (weather) and answers for Penang. With context off, "Penang" alone scores 0 everywhere and the bot falls back to "Sorry, I didn\'t understand". Remembering earlier turns is the discourse level of NLP.'],
+  ['Send "I am booking tickets". Then untick "Match word stems" and send it again.', 'With stems on, "booking" → "book" and "tickets" → "ticket", so book_flight scores 2. With stems off, neither exact word is in the list and the bot falls back. Stemming (Week 8a) lets one keyword cover many word forms.'],
+  ['Send "is it going to pour in Ipoh?". Fix the bot without changing its code.', 'Add "pour" (and maybe "storm", "umbrella") to the weather keyword list. The next message then scores weather = 1 and fills the city Ipoh. This is how rule-based bots are maintained: by people adding words, one failure at a time.'],
+  ['Send "thanks, bye". Why does the bot only say "You\'re welcome!"?', 'Look at the intent scores: "thanks" matches both the "thanks" and "thank" keywords (score 2), while "bye" gives goodbye only 1. The bot picks a single winning intent, so the goodbye is lost. Better bots detect several intents in one message, or score intents with probabilities from a trained classifier.'],
+  ['Send "book a flight". Untick "Ask for a missing city" and send it again. Which behaviour is better?', 'With slot filling, the bot asks "Where would you like to fly to?" because the city entity is missing. Without it, the bot carries on with no destination. Asking for missing details is how real assistants (and Dialogflow) collect every slot an intent needs.'],
+  ['Open the NLTK Chat tab. How is it different from our intent bot?', 'NLTK\'s Chat tries regular-expression patterns in order and uses the first one that matches, with no scores, no entities list and no memory of earlier turns. It is the simplest rule-based chatbot from the slides; our bot adds intent scores, entities and context.']];
+$('tasks').innerHTML = T.map(([q, a], i) => `<li><details class="try"><summary>${i + 1}. ${q}</summary><details class="ans"><summary>Show answer</summary><p>${a}</p></details></details></li>`).join('');
+kwUI(); say('hi'); say("what's the weather in Penang?");
+}</script>
+</body></html>

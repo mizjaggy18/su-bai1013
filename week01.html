@@ -1,0 +1,595 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono&family=Spectral:wght@500&display=swap" rel="stylesheet"><style>/*
+VOICE: a calm lab notebook for first-year students; clear, exact, unhurried.
+IDEA: a printed lab sheet where picture, formula and code sit side by side and share ink colours.
+PICTURE: one large live canvas per topic, with small supporting plots under it.
+COLOUR and TYPE: white paper, near-black ink, ultramarine (fit/data), red (loss), gold (tuned value); Spectral titles, Inter body, JetBrains Mono code.
+LAYOUT: topic bar, finding as title, See it / Write it / Code it / Try this bands, one column on phones.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d0e18);--panel:light-dark(#f5f6f9,#161828);--line:light-dark(#dfe2ea,#2a2d45);
+--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5d6170,#a3a6bb);
+--c1:light-dark(#1d2bd8,#7d89ff);--c2:light-dark(#c8202f,#ff6b78);--c3:light-dark(#b07c00,#f2c14e);--c4:light-dark(#14110f,#ecebf2);
+--ca:light-dark(#0f8b8d,#3fd0c9);--cb:light-dark(#e0741c,#ff9d4d);--cc:light-dark(#7b3fbf,#c39bff);
+--code:light-dark(#f3f4f8,#12142a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--c1)}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.6vw,48px)}h2{font-size:28px;margin-bottom:10px}h3{font-size:19px;margin-bottom:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.band{padding:clamp(22px,3.4vw,48px) 0;border-top:1px solid var(--line)}
+.topics{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.topics .scroll{display:flex;gap:4px;padding:8px max(4vw,16px);max-width:1240px;margin:0 auto}
+.topics a,.topics span{flex:none;font-size:13px;padding:6px 10px;border-radius:999px;text-decoration:none;color:var(--ink);border:1px solid transparent;white-space:nowrap}
+.topics a:hover{border-color:var(--line)}
+.topics a.cur{background:var(--ink);color:var(--bg)}
+.topics span{color:var(--mute);opacity:.6}
+.scroll{overflow-x:auto}
+header.hero{padding-top:clamp(22px,4vw,48px);padding-bottom:18px}
+.wk{font-size:14px;color:var(--mute);margin-bottom:8px}
+.lede{font-size:18px;color:var(--mute);max-width:68ch;margin:12px 0 0}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.fig{position:relative;min-height:340px;border-radius:10px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.fig.sm{min-height:220px}.fig.xs{min-height:170px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.cap{font-size:13px;color:var(--mute);margin:6px 2px 0}
+.ctl{display:grid;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.sl{display:block;font-size:14px}label.sl input,label.sl select{display:block;width:100%;margin-top:2px}
+label.sl b{font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:var(--c3)}
+button,select,.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+input[type=text],textarea{font:inherit;font-size:16px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat small{display:block;font-size:13px;color:var(--mute)}
+.stat b{font-size:22px;font-variant-numeric:tabular-nums;font-weight:600}
+.keys{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.key{display:inline-flex;align-items:center;gap:8px}
+.key i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.k-1{color:var(--c1)}.k-2{color:var(--c2)}.k-3{color:var(--c3)}.k-4{color:var(--c4)}
+.eq{font-size:17px;overflow-x:auto;padding:6px 0}
+.eqs{display:grid;gap:12px}
+.live{font-variant-numeric:tabular-nums;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:15px;overflow-wrap:anywhere}
+.dim{opacity:.18;transition:opacity .15s}
+.hot{opacity:1}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+pre.code{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px 0;margin:0;font:13.5px/1.55 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto}
+pre.code span{display:block;padding:0 14px 0 12px;border-left:4px solid transparent;white-space:pre}
+pre.code span.k-1{border-left-color:var(--c1);color:inherit}pre.code span.k-2{border-left-color:var(--c2);color:inherit}
+pre.code span.k-3{border-left-color:var(--c3);color:inherit}pre.code span.k-4{border-left-color:var(--c4);color:inherit}
+pre.code .cm{color:var(--mute)}
+.codehead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+details.try{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
+details.try summary{cursor:pointer;font-weight:600;min-height:28px}
+details.try summary::marker{color:var(--c3)}
+details.try .ans{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+details.try .ans summary{font-weight:500;color:var(--c1)}
+ol.tasks{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.note{font-size:13px;color:var(--mute)}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.narr{background:var(--bg);border-left:4px solid var(--c3);padding:8px 12px;border-radius:0 10px 10px 0;min-height:48px}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--mute);font-size:14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+td.n,th.n{text-align:right}
+@media(max-width:600px){h2{font-size:24px}.lede{font-size:16px}table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.topics{display:flex;align-items:center}
+.topics .scroll{flex:1}
+.thm{flex:none;margin-right:max(4vw,16px);font-size:13px;min-height:36px;padding:4px 12px;border-radius:999px;white-space:nowrap}
+.tip{position:fixed;z-index:100;max-width:min(280px,90vw);background:var(--ink);color:var(--bg);font:13px/1.4 Inter,system-ui,sans-serif;padding:7px 10px;border-radius:8px;pointer-events:none;opacity:0;transition:opacity .12s;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.tip.on{opacity:1}
+
+.slowmo{margin:0 0 16px;border-color:var(--c3)}
+.smhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.bar.sm{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:10px 0 8px}.bar.sm i{display:block;width:0;height:100%;background:var(--c3);transition:width .2s}
+.smsay{font-size:15px}
+.smcode{margin-top:10px}
+pre.code span.hl{background:light-dark(#fff3c4,#3d3214);border-left-color:var(--c3);font-weight:600}
+</style><title>Week 1 · What is AI Lab</title>
+<style>
+.srcs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;position:relative}
+.srcs button{display:grid;gap:4px;text-align:left;padding:12px;min-height:96px;border-width:2px;align-content:start}
+.srcs button b{font-size:16px}.srcs button small{color:var(--mute);font-size:13px}
+.srcs button[aria-pressed=true]{background:var(--panel);color:var(--ink);border-color:var(--c2)}
+.srcs button[aria-pressed=true] small{color:var(--mute)}
+.srcs .arr{position:absolute;right:-2px;top:50%;font-size:20px;color:var(--mute)}
+.mit{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;margin:8px 0;align-items:start}
+.mit span{font:600 18px Spectral,Georgia,serif;color:var(--c1)}
+.sq{margin:10px 0}.sq .row button{font-size:14px;min-height:40px}
+.sq button.right{background:var(--ink);color:var(--bg)}.sq button.wrong{border-color:var(--c2)}
+@media(max-width:760px){.srcs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
+<nav id="topics"></nav>
+<main>
+<header class="hero wrap">
+  <div class="wk">BAI1013 · Week 1 · Definitions, history, impact and ethics</div>
+  <h1>From the Turing Test to today's AI, and how an AI can learn to be unfair</h1>
+  <p class="lede">Start with 75 years of AI history. Then see what bias in AI means, where it comes from and how to reduce it. Finally, try it yourself: a hiring screener trained on biased data rejects equally qualified people.</p>
+</header>
+
+<section class="band"><div class="wrap">
+  <h2>1 · AI history</h2>
+  <p class="note" style="margin-top:0">Tap an event (or use Previous / Next). Red bands are the two "AI winters", when funding and interest collapsed.</p>
+  <div class="fig xs" id="f-time" style="min-height:230px"></div>
+  <div class="card" id="event" style="margin-top:10px"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>2 · Bias in AI</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>What is bias?</h3>
+      <p style="margin:0"><b>Bias in AI is systematic unfairness in an AI system's outputs</b>: it treats some people or groups worse than others in a consistent, repeatable way, not by random chance. Because an AI learns patterns from data and is built by people, it can copy and even amplify the unfairness already present in either.</p>
+      <p class="note">Key word: <i>systematic</i>. One wrong prediction is an error; the same kind of wrong prediction happening again and again to one group is bias.</p>
+    </div>
+    <div class="card">
+      <h3>Real cases from the slides</h3>
+      <p class="note" style="margin:0"><b>Hiring:</b> a 2024 University of Washington study found AI resume-screening tools ranked otherwise identical resumes differently depending on whether the name suggested a particular race or gender. In <i>Mobley v. Workday</i>, a US lawsuit alleges that AI screening tools discriminated by age, race and disability.<br><br><b>Social media:</b> recommendation algorithms that learn from clicks can amplify misinformation (UNESCO).</p>
+    </div>
+  </div>
+  <h3 style="margin-top:20px">Where bias comes from: tap a source</h3>
+  <div class="srcs" id="srcs"></div>
+  <div class="card" id="srcinfo" style="margin-top:10px"></div>
+  <div class="grid" style="margin-top:16px">
+    <div class="card"><h3>How to reduce bias</h3><div id="mitig"></div></div>
+    <div class="card"><h3>Spot the source</h3><p class="note" style="margin-top:0">Which source of bias is each case mainly about?</p><div id="spot"></div></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>3 · See it: a biased hiring screener</h2>
+  <p class="note" style="margin-top:0">This demo shows <b>data bias</b>: two groups of applicants are equally qualified, but the model learned from past hiring decisions that favoured Group A, so it scores Group B lower.</p>
+  <div class="grid">
+    <div>
+      <div class="fig" id="f-main" style="min-height:380px"></div>
+      <p class="cap">Each dot is one applicant (simulated, 80 per group). Position = the model's score. Solid dots pass the gold pass mark; faded dots are rejected. A ring marks an applicant who is truly qualified.</p>
+    </div>
+    <div class="card ctl">
+      <label class="sl">Bias learned from past data (score penalty on Group B) = <b id="biasv"></b><input type="range" id="bias" min="0" max="2" step="0.05" value="0.8"></label>
+      <label class="sl">Pass mark (threshold) t = <b id="tv"></b><input type="range" id="t" min="-2" max="2.5" step="0.05" value="0.5"></label>
+      <div class="row"><button id="fix">Audit: remove the bias</button><button id="newd">New applicants</button></div>
+      <div class="stats" id="stats"></div>
+      <div class="narr note" id="verdict"></div>
+    </div>
+  </div>
+  <div id="slowmo"></div>
+  <div class="grid" style="margin-top:16px">
+    <div><div class="fig sm" id="f-rate"></div><p class="cap">Selection rate of each group as the pass mark moves. Red: the ratio B ÷ A. The dashed line is 0.8.</p></div>
+    <div class="card"><h3>Agent view</h3><p class="note" style="margin:0">In Week 1 terms, the screener is an <b>intelligent agent</b>: it perceives an application (input), and acts (pass or reject) to reach a goal. It is <b>narrow (weak) AI</b> with <b>limited memory</b>: it learned only from past data, so it repeats the patterns, including unfair ones, in that data. Fairness, accountability, transparency and privacy are the principles at stake.</p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Write it</h2>
+  <div id="keys"></div>
+  <div class="eqs card">
+    <div class="eq">\( \class{k-1}{s_i} = q_i + \varepsilon_i - \class{k-1}{b}\cdot[\,i \in B\,] \qquad \class{k-4}{\text{decision}_i} = \begin{cases}\text{pass} & \class{k-1}{s_i} \ge \class{k-3}{t}\\ \text{reject} & \text{otherwise}\end{cases}\)</div>
+    <div class="eq">\( SR_g = \frac{\#\,\class{k-4}{\text{passed}} \text{ in group } g}{\#\,\text{applicants in group } g} \qquad \class{k-2}{DI} = \frac{SR_B}{SR_A} \qquad \text{four-fifths rule: } \class{k-2}{DI} \ge 0.8\)</div>
+    <div class="live" id="live"></div>
+    <p class="note" style="margin:0">q = true qualification, ε = noise, b = bias. The four-fifths (80%) rule is a US EEOC rule of thumb for flagging adverse impact in hiring; it is a warning sign, not a legal test on its own.</p>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Code it</h2>
+  <p class="note">The scores in the code are the dots on screen now (rounded to 2 decimals).</p>
+  <div id="code"></div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>Try this</h2><ol class="tasks" id="tasks"></ol></div></section>
+</main>
+<footer id="foot"></footer>
+<script>// Shared core for BAI1013 interactive labs. Inlined into every page by build.py.
+window.L = (() => {
+  const TOPICS = [
+    ['index.html', 'Home'],
+    ['week01.html', '1 · What is AI'], ['week02.html', '2 · Python & NumPy'], ['week03a.html', '3a · Files'], ['week03b.html', '3b · APIs'],
+    ['week04.html', '4 · AI, ML, DL & ANNs'], ['week05.html', '5 · Linear Regression'], ['week06.html', '6 · Classification'],
+    ['week07.html', '7 · Clustering'], ['week08a.html', '8a · NLP'], ['week08b.html', '8b · Chatbots'], ['week09.html', '9 · CNNs'],
+    ['week10.html', '10 · Transfer Learning']];
+  const L = { TOPICS, key: 0, onKey: [], onTheme: [], TIPS: {} };
+
+  L.nav = (cur) => {
+    const n = document.getElementById('topics'); if (!n) return;
+    n.className = 'topics';
+    n.innerHTML = '<div class="scroll">' + TOPICS.map(([h, t]) =>
+      `<a href="${h}"${h === cur ? ' class="cur" aria-current="page"' : ''}>${t}</a>`).join('') + '</div>';
+    const c = n.querySelector('.cur'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' });
+    // theme switch: Auto -> Light -> Dark, remembered in this browser
+    const root = document.documentElement, viewer = root.dataset.theme || '';
+    const names = { auto: 'Theme: Auto', light: 'Theme: Light', dark: 'Theme: Dark' };
+    const apply = (m) => { if (m === 'auto') { if (viewer) root.dataset.theme = viewer; else delete root.dataset.theme; } else root.dataset.theme = m; btn.textContent = names[m]; btn.dataset.mode = m; L.onTheme.forEach(f => f()); };
+    const btn = document.createElement('button'); btn.className = 'thm'; btn.id = 'theme-btn'; n.appendChild(btn);
+    let mode = 'auto'; try { mode = localStorage.getItem('bai1013-theme') || 'auto'; } catch (e) { }
+    apply(mode);
+    btn.addEventListener('click', () => { const nx = { auto: 'light', light: 'dark', dark: 'auto' }[btn.dataset.mode]; try { localStorage.setItem('bai1013-theme', nx); } catch (e) { } apply(nx); });
+    const f = document.getElementById('foot');
+    if (f) f.innerHTML = '<div class="wrap">Dr. Wan Siti Halimatul Munirah Wan Ahmad · BAI1013 Introduction to Artificial Intelligence · ' +
+      'Department of Data Science and Artificial Intelligence, School of Computing and Artificial Intelligence, Sunway University</div>';
+  };
+
+  // seeded RNG
+  L.rng = (seed) => {
+    let a = seed >>> 0;
+    const r = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    r.n = () => { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    return r;
+  };
+  L.fmt = (x, d = 2) => (Math.abs(x) < 1e-12 ? 0 : x).toFixed(d);
+  L.esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let probe = null;
+  L.col = (v) => { // resolve a CSS variable (may use light-dark()) to an rgb() string
+    if (!probe) { probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe); }
+    probe.style.color = ''; probe.style.color = `var(${v})`; return getComputedStyle(probe).color || '#888';
+  };
+  L.C = () => ({ c1: L.col('--c1'), c2: L.col('--c2'), c3: L.col('--c3'), c4: L.col('--c4'), ca: L.col('--ca'), cb: L.col('--cb'), cc: L.col('--cc'),
+    ink: L.col('--ink'), mute: L.col('--mute'), line: L.col('--line'), bg: L.col('--bg'), panel: L.col('--panel') });
+  L.alpha = (c, a) => { // works for #rrggbb
+    if (c[0] !== '#' || c.length < 7) return c; const n = parseInt(c.slice(1, 7), 16);
+    return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+  };
+  const toHex = (s) => { const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/); if (!m) return s; return '#' + [m[1], m[2], m[3]].map(x => (+x).toString(16).padStart(2, '0')).join(''); };
+  const _col = L.col; L.col = (v) => toHex(_col(v));
+
+  // canvas with DPR + resize
+  const canvases = [];
+  L.canvas = (fig, draw) => {
+    const cv = document.createElement('canvas'); fig.appendChild(cv);
+    const o = { cv, ctx: cv.getContext('2d'), W: 0, H: 0 };
+    o.redraw = () => {
+      const r = fig.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+      if (!r.width) return;
+      o.W = r.width; o.H = r.height; cv.width = Math.round(o.W * d); cv.height = Math.round(o.H * d);
+      o.ctx.setTransform(d, 0, 0, d, 0, 0); o.ctx.clearRect(0, 0, o.W, o.H);
+      try { draw(o.ctx, o.W, o.H, L.C()); } catch (e) { console.error(e); }
+    };
+    const ro = new ResizeObserver(() => o.redraw()); ro.observe(fig);
+    o.pos = (ev) => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+    canvases.push(o); return o;
+  };
+  L.redrawAll = () => canvases.forEach(c => c.redraw());
+  new MutationObserver(() => L.redrawAll()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => L.redrawAll());
+
+  // axes: returns mapping {x(),y(),ix(),iy(),box}
+  L.axes = (ctx, W, H, xr, yr, C, o = {}) => {
+    const p = { l: o.l ?? 46, r: o.r ?? 12, t: o.t ?? 12, b: o.b ?? 34 };
+    const bx = { x: p.l, y: p.t, w: W - p.l - p.r, h: H - p.t - p.b };
+    const X = v => bx.x + (v - xr[0]) / (xr[1] - xr[0]) * bx.w;
+    const Y = v => bx.y + bx.h - (v - yr[0]) / (yr[1] - yr[0]) * bx.h;
+    const m = { x: X, y: Y, ix: px => xr[0] + (px - bx.x) / bx.w * (xr[1] - xr[0]), iy: py => yr[0] + (bx.y + bx.h - py) / bx.h * (yr[1] - yr[0]), box: bx };
+    if (o.none) return m;
+    ctx.save(); ctx.strokeStyle = C.line; ctx.fillStyle = C.mute; ctx.lineWidth = 1; ctx.font = '12px Inter,sans-serif';
+    const ticks = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const s = [1, 2, 5, 10].map(k => k * st).find(k => (b - a) / k <= n) || st * 10; const out = []; for (let v = Math.ceil(a / s) * s; v <= b + 1e-9; v += s) out.push(+v.toFixed(10)); return out; };
+    const nx = W < 420 ? 4 : 7, ny = H < 220 ? 3 : 5;
+    ctx.textAlign = 'center';
+    for (const v of (o.xt || ticks(xr[0], xr[1], nx))) { const x = X(v); ctx.globalAlpha = .6; ctx.beginPath(); ctx.moveTo(x, bx.y); ctx.lineTo(x, bx.y + bx.h); ctx.stroke(); ctx.globalAlpha = 1; ctx.fillText(o.xf ? o.xf(v) : +v.toFixed(4), x, bx.y + bx.h + 15); }
+    ctx.textAlign = 'right';
+    for (const v of (o.yt || ticks(yr[0], yr[1], ny))) { const y = Y(v); ctx.globalAlpha = .6; ctx.beginPath(); ctx.moveTo(bx.x, y); ctx.lineTo(bx.x + bx.w, y); ctx.stroke(); ctx.globalAlpha = 1; ctx.fillText(o.yf ? o.yf(v) : +v.toFixed(4), bx.x - 6, y + 4); }
+    ctx.strokeStyle = C.mute; ctx.strokeRect(bx.x, bx.y, bx.w, bx.h);
+    ctx.fillStyle = C.ink; ctx.font = '13px Inter,sans-serif';
+    if (o.xl) { ctx.textAlign = 'center'; ctx.fillText(o.xl, bx.x + bx.w / 2, H - 4); }
+    if (o.yl) { ctx.save(); ctx.translate(12, bx.y + bx.h / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText(o.yl, 0, 0); ctx.restore(); }
+    ctx.restore(); return m;
+  };
+  L.dot = (ctx, x, y, r, fill, stroke) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); } };
+  L.line = (ctx, pts, col, w = 2, dash) => { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; if (dash) ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.restore(); };
+  L.text = (ctx, s, x, y, col, al = 'left', f = '13px Inter,sans-serif') => { ctx.save(); ctx.fillStyle = col; ctx.font = f; ctx.textAlign = al; ctx.fillText(s, x, y); ctx.restore(); };
+  // emphasis for canvas: 1 if no key or key matches, else faded
+  L.em = (k) => (!L.key || L.key === k) ? 1 : 0.2;
+
+  // key buttons: [{k, label}]
+  L.keys = (el, keys) => {
+    el.className = 'keys';
+    el.innerHTML = keys.map(o => `<button class="key" data-k="${o.k}" aria-pressed="false"><i style="background:var(--c${o.k})"></i>${o.label}</button>`).join('') +
+      '<span class="note" style="align-self:center">Hover or tap a key to light up the matching equation, code and picture.</span>';
+    const set = (k) => {
+      L.key = k;
+      el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.k === k)));
+      document.querySelectorAll('main .k-1, main .k-2, main .k-3, main .k-4').forEach(n => {
+        if (n.closest('.keys')) return;
+        const on = !k || n.classList.contains('k-' + k);
+        n.classList.toggle('dim', !on);
+      });
+      L.redrawAll(); L.onKey.forEach(f => f(k));
+    };
+    let sticky = 0;
+    el.querySelectorAll('button').forEach(b => {
+      const k = +b.dataset.k;
+      b.addEventListener('mouseenter', () => { if (!sticky) set(k); });
+      b.addEventListener('mouseleave', () => { if (!sticky) set(0); });
+      b.addEventListener('click', () => { sticky = sticky === k ? 0 : k; set(sticky); });
+    });
+    L.setKey = set;
+  };
+
+  // code tabs: tabs = [{name, gen}] ; gen() returns array of lines; a line starting "§N " is tagged with key N
+  L.code = (el, tabs) => {
+    let cur = 0;
+    el.innerHTML = `<div class="codehead"><div class="tabs" role="tablist">${tabs.map((t, i) => `<button role="tab" aria-selected="${i === 0}" data-i="${i}">${t.name}</button>`).join('')}</div>
+      <button class="copy">Copy this tab</button></div><pre class="code"></pre><p class="note copied" aria-live="polite"></p>`;
+    const pre = el.querySelector('pre'), msg = el.querySelector('.copied');
+    let plain = '';
+    const render = () => {
+      const lines = tabs[cur].gen();
+      plain = lines.map(s => s.replace(/^§\d /, '')).join('\n');
+      pre.innerHTML = lines.map(s => {
+        const m = s.match(/^§(\d) /); const k = m ? m[1] : 0; const t = m ? s.slice(3) : s;
+        let h = L.esc(t); const ci = t.indexOf('#');
+        if (ci >= 0 && !/['"][^'"]*#/.test(t.slice(0, ci + 1))) h = L.esc(t.slice(0, ci)) + '<i class="cm" style="font-style:normal">' + L.esc(t.slice(ci)) + '</i>';
+        return `<span${k ? ` class="k-${k}${L.key && +k !== L.key ? ' dim' : ''}"` : ''}>${h || ' '}</span>`;
+      }).join('');
+    };
+    el.querySelectorAll('[role=tab]').forEach(b => b.addEventListener('click', () => {
+      cur = +b.dataset.i; el.querySelectorAll('[role=tab]').forEach(x => x.setAttribute('aria-selected', String(x === b))); render();
+    }));
+    el.querySelector('.copy').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(plain); msg.textContent = 'Copied.'; }
+      catch (e) { msg.textContent = 'Copy was blocked here. Select the code and copy it by hand.'; }
+      setTimeout(() => msg.textContent = '', 2500);
+    });
+    render(); return render;
+  };
+
+  // simple slider binding: returns getter
+  L.slider = (id, fmt, on) => {
+    const s = document.getElementById(id), o = document.getElementById(id + 'v');
+    const up = () => { if (o) o.textContent = fmt ? fmt(+s.value) : s.value; on && on(+s.value); };
+    s.addEventListener('input', up); if (o) o.textContent = fmt ? fmt(+s.value) : s.value;
+    return () => +s.value;
+  };
+  L.sigmoid = z => 1 / (1 + Math.exp(-z));
+
+  // slow-motion player. script() returns [{say: string, run: fn, ms?: number}]; it is built fresh on Restart / first Play.
+  L.slowmo = (el, o) => {
+    el.className = 'card slowmo';
+    // place the player at the top of its section, straight under the section heading
+    const h2 = el.closest('.wrap') && el.closest('.wrap').querySelector(':scope > h2'); if (h2) h2.after(el);
+    el.innerHTML = `<div class="smhead"><h3>Slow motion: ${o.title}</h3><span class="note sc"></span></div>
+      <p class="note" style="margin:2px 0 8px">${o.intro}</p>
+      <div class="row"><button class="pri smplay" data-tip="Play the process step by step with narration. Press again to pause.">▶ Play</button>
+      <button class="smnext" data-tip="Do just the next step, then stop, so you can explain it.">Next step</button>
+      <button class="smreset" data-tip="Go back to the start of the slow-motion sequence, using the current settings.">Restart</button>
+      <label class="row" style="gap:6px;font-size:14px">Speed <select class="smspd" aria-label="Slow-motion speed"><option value="2">0.5×</option><option value="1" selected>1×</option><option value="0.5">2×</option></select></label></div>
+      <div class="bar sm"><i></i></div><div class="narr smsay" aria-live="polite">Press Play to start.</div><pre class="code smcode" hidden></pre>`;
+    const q = s => el.querySelector(s); let steps = null, i = 0, timer = null;
+    const stop = () => { clearTimeout(timer); timer = null; q('.smplay').textContent = '▶ Play'; };
+    const fresh = () => { steps = o.script(); i = 0; };
+    const show = () => { q('.sc').textContent = steps ? `Step ${Math.min(i, steps.length)} of ${steps.length}` : ''; q('.bar i').style.width = steps ? (100 * i / steps.length) + '%' : '0'; };
+    const one = () => {
+      if (!steps || i >= steps.length) fresh();
+      const s = steps[i++]; try { s.run && s.run(); } catch (e) { console.error(e); }
+      q('.smsay').innerHTML = typeof s.say === 'function' ? s.say() : s.say; show();
+      // optional code for this step: lines starting with "» " are the new / important lines
+      const cl = typeof s.code === 'function' ? s.code() : s.code, pc = q('.smcode');
+      if (cl) { pc.hidden = false; pc.innerHTML = cl.map(l => { const hl = l.startsWith('» '), x = hl ? l.slice(2) : l, ci = x.indexOf('#'); const h = ci >= 0 ? L.esc(x.slice(0, ci)) + '<i class="cm" style="font-style:normal">' + L.esc(x.slice(ci)) + '</i>' : L.esc(x); return `<span class="${hl ? 'hl' : ''}">${h || ' '}</span>`; }).join(''); }
+      else if (o.keepCode !== true) pc.hidden = true;
+      return s;
+    };
+    const loop = () => { const s = one(); if (i >= steps.length) { stop(); q('.smplay').textContent = '▶ Play again'; return; } timer = setTimeout(loop, (s.ms || 1400) * +q('.smspd').value); };
+    q('.smplay').onclick = () => { if (timer) { stop(); return; } if (!steps || i >= steps.length) fresh(); q('.smplay').textContent = '❚❚ Pause'; loop(); };
+    q('.smnext').onclick = () => { stop(); one(); };
+    q('.smreset').onclick = () => { stop(); fresh(); o.reset && o.reset(); q('.smsay').textContent = 'Back at the start. Press Play or Next step.'; q('.smcode').hidden = true; show(); };
+    L.smStop = stop;
+  };
+
+  // hover tips for every button: data-tip, then L.TIPS['#id'], then L.TIPS[visible text], then built-in tips
+  const tipFor = (b) => {
+    if (b.dataset.tip) return b.dataset.tip;
+    const txt = b.textContent.trim();
+    if (b.id && L.TIPS['#' + b.id]) return typeof L.TIPS['#' + b.id] === 'function' ? L.TIPS['#' + b.id](b) : L.TIPS['#' + b.id];
+    if (L.TIPS[txt]) return L.TIPS[txt];
+    if (b.id === 'theme-btn') return 'Switch the colour theme: Auto (follows your device), Light or Dark. Your choice is remembered on this device.';
+    if (b.classList.contains('key')) return `Highlight "${txt}" in the equations, the code and the picture together. Click to keep it on; click again to turn it off.`;
+    if (b.classList.contains('copy')) return 'Copy the code in this tab, with the current settings, so you can paste it into Jupyter or Colab.';
+    if (b.getAttribute('role') === 'tab' && b.closest('#code')) return `Show the code written with ${txt}. It updates whenever you change a control.`;
+    return '';
+  };
+  let tipEl = null, tipT = null;
+  const showTip = (b) => {
+    const s = tipFor(b); if (!s) return;
+    if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'tip'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl); }
+    tipEl.textContent = s; tipEl.classList.add('on');
+    const r = b.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    let x = r.left + r.width / 2 - w / 2; x = Math.max(8, Math.min(innerWidth - w - 8, x));
+    let y = r.top - h - 8; if (y < 8) y = r.bottom + 8;
+    tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
+  };
+  const hideTip = () => { if (tipEl) tipEl.classList.remove('on'); clearTimeout(tipT); };
+  document.addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('button'); if (b && e.pointerType === 'mouse') showTip(b); });
+  document.addEventListener('pointerout', e => { const b = e.target.closest && e.target.closest('button'); if (b && e.pointerType === 'mouse' && !b.contains(e.relatedTarget)) hideTip(); });
+  document.addEventListener('focusin', e => { const b = e.target.closest && e.target.closest('button'); if (b && b.matches(':focus-visible')) showTip(b); });
+  document.addEventListener('focusout', hideTip);
+  document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('button'); if (b && e.pointerType !== 'mouse') { clearTimeout(tipT); tipT = setTimeout(() => { showTip(b); tipT = setTimeout(hideTip, 2600); }, 350); } });
+  document.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse' && tipEl && !tipEl.classList.contains('on')) clearTimeout(tipT); });
+  addEventListener('scroll', hideTip, { passive: true });
+  return L;
+})();
+window.MathJax = { tex: { inlineMath: [['\\(', '\\)']] }, svg: { fontCache: 'global', scale: 1.02 }, startup: { typeset: true } };
+</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<script>{
+L.nav('week01.html');
+Object.assign(L.TIPS, {"#fix": "Set the bias to 0, as if an audit found and removed it. Both groups are then scored by the same rule.", "#newd": "Draw a new random set of 80 applicants per group. Your bias and pass-mark settings stay the same.", "#prev": "Go to the previous event on the AI history timeline.", "#next": "Go to the next event on the AI history timeline."});
+const $ = id => document.getElementById(id);
+const N = 80; let seed = 3, A = [], B = [];
+function make() {
+  const r = L.rng(seed); A = []; B = [];
+  for (let i = 0; i < N; i++) { const q = r.n(); A.push({ q, e: 0.5 * r.n(), j: r() }); }
+  for (let i = 0; i < N; i++) { const q = r.n(); B.push({ q, e: 0.5 * r.n(), j: r() }); }
+}
+make();
+const bias = () => +$('bias').value, thr = () => +$('t').value;
+const sA = a => +(a.q + a.e).toFixed(2), sB = b => +(b.q + b.e - bias()).toFixed(2);
+const QUAL = 0.5;
+function stats(t = thr()) {
+  const pa = A.filter(a => sA(a) >= t).length, pb = B.filter(b => sB(b) >= t).length;
+  const qa = A.filter(a => a.q > QUAL), qb = B.filter(b => b.q > QUAL);
+  const ma = qa.filter(a => sA(a) < t).length, mb = qb.filter(b => sB(b) < t).length;
+  return { pa, pb, ra: pa / N, rb: pb / N, di: pa ? (pb / N) / (pa / N) : NaN, ma, mb, qa: qa.length, qb: qb.length };
+}
+const XR = [-4, 4];
+L.canvas($('f-main'), (c, W, H, C) => {
+  const m = L.axes(c, W, H, XR, [0, 2], C, { xl: 'model score s', yt: [], l: 70 });
+  L.text(c, 'Group A', 8, m.y(1.5) + 4, C.ca, 'left', '600 13px Inter'); L.text(c, 'Group B', 8, m.y(0.5) + 4, C.cb, 'left', '600 13px Inter');
+  L.line(c, [[m.box.x, m.y(1)], [m.box.x + m.box.w, m.y(1)]], C.line, 1);
+  const t = thr();
+  c.fillStyle = L.alpha(C.c3, .08); c.fillRect(m.x(t), m.box.y, m.box.x + m.box.w - m.x(t), m.box.h);
+  const draw = (arr, s, row, col) => arr.forEach(a => {
+    const x = m.x(Math.max(-3.95, Math.min(3.95, s(a)))), y = m.y(row + 0.12 + a.j * 0.76), pass = s(a) >= t;
+    c.globalAlpha = (pass ? 1 : .28) * Math.max(L.em(1), L.em(4)); L.dot(c, x, y, 5, col);
+    if (a.q > QUAL) { c.globalAlpha = .9 * Math.max(L.em(1), L.em(4)); L.dot(c, x, y, 7.5, null, C.ink); }
+    c.globalAlpha = 1;
+  });
+  draw(A, sA, 1, C.ca); draw(B, sB, 0, C.cb);
+  c.globalAlpha = L.em(3); L.line(c, [[m.x(t), m.box.y], [m.x(t), m.box.y + m.box.h]], C.c3, 3);
+  L.text(c, 'pass mark t', m.x(t) + 6, m.box.y + 16, C.c3, 'left', '600 13px Inter'); c.globalAlpha = 1;
+  if (bias() > 0) { c.globalAlpha = L.em(1); L.text(c, `B scores shifted left by ${bias().toFixed(2)}`, m.box.x + 6, m.y(0) - 6, C.c1); c.globalAlpha = 1; }
+});
+L.canvas($('f-rate'), (c, W, H, C) => {
+  const m = L.axes(c, W, H, [-2, 2.5], [0, 1.2], C, { xl: 'pass mark t', yl: 'rate', yt: [0, .2, .4, .6, .8, 1] });
+  const ra = [], rb = [], di = [];
+  for (let t = -2; t <= 2.5001; t += 0.05) { const s = stats(t); ra.push([m.x(t), m.y(s.ra)]); rb.push([m.x(t), m.y(s.rb)]); if (s.pa >= 3) di.push([m.x(t), m.y(Math.min(1.2, s.di))]); }
+  L.line(c, [[m.box.x, m.y(.8)], [m.box.x + m.box.w, m.y(.8)]], C.c2, 1, [5, 4]);
+  L.line(c, ra, C.ca, 2.5); L.line(c, rb, C.cb, 2.5); c.globalAlpha = L.em(2); L.line(c, di, C.c2, 2.5); c.globalAlpha = 1;
+  c.globalAlpha = L.em(3); L.line(c, [[m.x(thr()), m.box.y], [m.x(thr()), m.box.y + m.box.h]], C.c3, 2); c.globalAlpha = 1;
+  L.text(c, 'A', ra[4][0] + 4, ra[4][1] + 14, C.ca, 'left', '600 12px Inter'); L.text(c, 'B', rb[4][0] + 4, rb[4][1] - 6, C.cb, 'left', '600 12px Inter');
+});
+const EV = [
+  [1950, 'Turing Test', 'Alan Turing asks "Can machines think?" and proposes the imitation game: if a judge cannot tell machine from human in conversation, the machine passes.', 'Idea'],
+  [1956, 'Dartmouth Conference', 'John McCarthy and colleagues name the field "artificial intelligence" and set the goal of simulating every aspect of learning.', 'Idea'],
+  [1958, 'Perceptron', 'Frank Rosenblatt builds an early neural network that learns to classify inputs into two classes. It returns in Weeks 4 and 6.', 'Learning'],
+  [1977, 'First AI winter (1974–1980)', 'Funding and interest fall after early promises outrun the computers and data of the time.', 'Winter'],
+  [1984, 'Expert systems', 'Rule-based systems such as MYCIN encode expert knowledge as if-then rules for tasks like medical diagnosis.', 'Rules'],
+  [1990, 'Second AI winter (1987–1993)', 'The expert-system market collapses: rules are costly to write and break on cases nobody anticipated.', 'Winter'],
+  [1997, 'Deep Blue beats Kasparov', 'IBM\'s chess computer wins using brute-force search. In Hintze\'s types it is a reactive machine: no memory of past games.', 'Reactive'],
+  [2012, 'AlexNet', 'A deep convolutional network wins ImageNet by a wide margin, starting the deep-learning era in computer vision (Weeks 9–10).', 'Limited memory'],
+  [2016, 'AlphaGo beats Lee Sedol', 'DeepMind combines deep networks, tree search and reinforcement learning to master Go.', 'Limited memory'],
+  [2022, 'ChatGPT', 'Large language models bring generative AI to the public; NLP becomes an everyday tool (Week 8).', 'Generative'],
+  [2024, 'EU AI Act enters into force', 'The first broad AI law sorts AI systems by risk. Hiring tools like the one above are classed as high-risk; obligations phase in from 2025 onward.', 'Regulation']];
+let ev = 6;
+const tl = L.canvas($('f-time'), (c, W, H, C) => {
+  const m = L.axes(c, W, H, [1946, 2028], [0, 1], C, { none: true, l: 16, r: 16 });
+  const y = H * 0.5;
+  [[1974, 1980], [1987, 1993]].forEach(([a, b]) => { c.fillStyle = L.alpha(C.c2, .14); c.fillRect(m.x(a), y - 26, m.x(b) - m.x(a), 52); });
+  L.line(c, [[m.x(1946), y], [m.x(2028), y]], C.mute, 2);
+  EV.forEach(([yr, name], i) => {
+    const x = m.x(yr), up = i % 2 === 0, far = i % 4 >= 2, sel = i === ev, off = far ? 58 : 34;
+    L.dot(c, x, y, sel ? 9 : 6, sel ? C.c3 : C.ink);
+    const lab = W > 760 || sel ? name : String(yr); c.font = (sel ? '600 ' : '') + '12px Inter'; const hw = c.measureText(lab).width / 2 + 4;
+    if (W > 560 || sel) L.text(c, lab, Math.min(Math.max(x, hw), W - hw), up ? y - off : y + off + 10, sel ? C.ink : C.mute, 'center', (sel ? '600 ' : '') + '12px Inter');
+    L.text(c, String(yr), x, up ? y + 22 : y - 14, C.mute, 'center', '11px Inter');
+  });
+});
+tl.cv.addEventListener('pointerdown', e => {
+  const [px] = tl.pos(e), m = L.axes(tl.ctx, tl.W, tl.H, [1946, 2028], [0, 1], L.C(), { none: true, l: 16, r: 16 });
+  let best = 0, bd = 1e9; EV.forEach(([yr], i) => { const d = Math.abs(m.x(yr) - px); if (d < bd) { bd = d; best = i; } });
+  ev = best; showEv(); tl.redraw();
+});
+function showEv() { const [yr, n, d, tag] = EV[ev]; $('event').innerHTML = `<span class="pill">${tag}</span> <b>${yr} · ${n}</b><p style="margin:6px 0 0">${d}</p><div class="row" style="margin-top:8px"><button id="prev">Previous</button><button id="next">Next</button></div>`;
+  $('prev').onclick = () => { ev = (ev + EV.length - 1) % EV.length; showEv(); tl.redraw(); }; $('next').onclick = () => { ev = (ev + 1) % EV.length; showEv(); tl.redraw(); }; }
+showEv();
+
+const code = L.code($('code'), [
+  { name: 'Python + NumPy', gen: () => ['import numpy as np', '',
+    '§1 score_A = np.array([' + A.map(sA).join(', ') + '])',
+    '§1 score_B = np.array([' + B.map(sB).join(', ') + '])  # already includes the bias', '',
+    `§3 t = ${thr().toFixed(2)}                        # pass mark`,
+    '§4 pass_A = score_A >= t                  # True = passed',
+    '§4 pass_B = score_B >= t',
+    'sr_A = pass_A.mean()                    # selection rate = passed / applicants',
+    'sr_B = pass_B.mean()',
+    '§2 di = sr_B / sr_A                        # disparate impact ratio',
+    'print(f"SR_A={sr_A:.3f}  SR_B={sr_B:.3f}  DI={di:.3f}")',
+    '§2 print("four-fifths rule:", "OK" if di >= 0.8 else "possible adverse impact")'] },
+  { name: 'pandas', gen: () => ['import pandas as pd', '',
+    'df = pd.DataFrame({',
+    '    "group": ["A"] * ' + N + ' + ["B"] * ' + N + ',',
+    '§1     "score": [' + A.map(sA).concat(B.map(sB)).join(', ') + ']',
+    '})',
+    `§4 df["passed"] = df["score"] >= ${thr().toFixed(2)}`,
+    'rates = df.groupby("group")["passed"].mean()   # selection rate per group',
+    'print(rates)',
+    '§2 print("DI =", rates["B"] / rates["A"])'] }]);
+L.keys($('keys'), [{ k: 1, label: 'Model score s (with bias b)' }, { k: 2, label: 'Disparate impact DI' }, { k: 3, label: 'Pass mark t' }, { k: 4, label: 'Decision (passed)' }]);
+
+function update() {
+  $('biasv').textContent = bias().toFixed(2); $('tv').textContent = thr().toFixed(2);
+  const s = stats();
+  $('stats').innerHTML = [['Selection rate A', (100 * s.ra).toFixed(0) + '%'], ['Selection rate B', (100 * s.rb).toFixed(0) + '%'], ['DI = B ÷ A', isNaN(s.di) ? '—' : s.di.toFixed(2)],
+    ['Qualified but rejected', `A ${s.ma}/${s.qa} · B ${s.mb}/${s.qb}`]].map(([a, v]) => `<div class="stat"><small>${a}</small><b>${v}</b></div>`).join('');
+  $('verdict').innerHTML = isNaN(s.di) ? 'Nobody in Group A passes, so the ratio is undefined. Lower the pass mark.' :
+    s.di >= 0.8 ? `DI = ${s.di.toFixed(2)} ≥ 0.8: no adverse impact flagged by the four-fifths rule at this pass mark.` :
+      `DI = ${s.di.toFixed(2)} < 0.8: Group B is selected at under 80% of Group A's rate. The four-fifths rule would flag possible adverse impact.`;
+  $('live').innerHTML = `<span class="k-4">Passed: A ${s.pa}/${N}, B ${s.pb}/${N}</span> at <span class="k-3">t = ${thr().toFixed(2)}</span> → SR<sub>A</sub> = ${s.pa}/${N} = ${s.ra.toFixed(3)}, SR<sub>B</sub> = ${s.pb}/${N} = ${s.rb.toFixed(3)}, ` +
+    `<span class="k-2">DI = ${s.rb.toFixed(3)} / ${s.ra.toFixed(3)} = ${isNaN(s.di) ? '—' : s.di.toFixed(3)}</span> (<span class="k-1">bias b = ${bias().toFixed(2)}</span>).`;
+  if (L.key) L.setKey(L.key); L.redrawAll(); code();
+}
+['bias', 't'].forEach(id => $(id).addEventListener('input', update));
+$('fix').onclick = () => { $('bias').value = 0; update(); };
+$('newd').onclick = () => { seed++; make(); update(); };
+const T = [
+  ['Set the bias to 0. Is DI close to 1 at every pass mark?', 'Close, but not exactly: with only 80 random applicants per group the rates differ a little by chance. With b = 0 both groups get scores from the same rule, so DI wanders around 1 and usually stays above 0.8 unless very few people pass.'],
+  ['Keep bias at 0.8 and raise the pass mark from −1 to 2. What happens to DI?', 'DI falls as the pass mark rises. When almost everyone passes, both rates are near 100% and the ratio looks fine; at a strict pass mark, Group B\'s shifted scores fall below it far more often. The same biased model can look fair or unfair depending on the threshold.'],
+  ['Look at "Qualified but rejected" with bias 0.8. Which group loses more qualified people?', 'Group B. The ringed dots are truly qualified (q > 0.5), but the bias pushes their scores left of the pass mark. This is the harm in cases such as Mobley v. Workday discussed in the Week 1 slides: the tool screens out capable applicants because of patterns in historical data.'],
+  ['Which of the four ethical principles does the "Audit: remove the bias" button stand for, and is it that easy in real life?', 'Fairness, achieved through accountability (someone audits) and transparency (the bias is visible). In real systems bias is rarely one known number: it hides in proxy features such as postcodes, school names or gaps in employment, so audits need diverse data and regular testing.'],
+  ['On the timeline, compare Deep Blue (1997) and AlexNet (2012) using Hintze\'s types of AI.', 'Deep Blue is a reactive machine: it searches the current position with no learning from past games. AlexNet is limited-memory AI: it learns from training data. The screener on this page is also limited-memory AI, which is why it absorbs bias from its data.'],
+  ['Why do the two AI winters sit where they do on the timeline?', '1974–1980 followed over-promising with too little computing power; 1987–1993 followed the collapse of the expert-system market. Both were periods when expectations outran what the technology of the time could deliver.']];
+$('tasks').innerHTML = T.map(([q, a], i) => `<li><details class="try"><summary>${i + 1}. ${q}</summary><details class="ans"><summary>Show answer</summary><p>${a}</p></details></details></li>`).join('');
+
+const SRC = [
+  { id: 'data', name: 'Data bias', short: 'The training data is skewed', what: 'The examples the model learns from do not represent everyone fairly: some groups are missing or under-represented, or the labels record unfair past decisions (for example, who was hired before).', ex: 'Resume screeners trained on past hiring favour the kind of people who were hired in the past. A face-recognition system trained mostly on lighter-skinned faces makes more errors on darker-skinned faces.', fix: 'Collect diverse, representative data; check how each group is represented before training; correct or re-weight unfair historical labels.', demo: 'This is the bias the demo below simulates.' },
+  { id: 'algo', name: 'Algorithmic bias', short: 'The design choices are flawed', what: 'Choices in how the model is built: which features it uses, what it is told to optimise, which threshold it uses. A feature like postcode or school can act as a stand-in (proxy) for race or income even if those are removed.', ex: 'A model optimised only for overall accuracy can be very accurate for the majority group and poor for a small group, because the small group barely affects the total.', fix: 'Remove or test proxy features; measure accuracy and error rates for each group separately; use bias-detection tools and fairness metrics.', demo: 'In the demo, the pass mark t is a design choice: watch how it changes the fairness ratio.' },
+  { id: 'human', name: 'Human bias', short: 'The people building it have blind spots', what: 'Developers, data labellers and decision-makers bring their own assumptions. What they choose to measure, how they label data and who they test with all shape the system.', ex: 'Labellers rating "professional-looking" photos or "toxic" comments can carry their own cultural assumptions into the labels the model learns from.', fix: 'Build inclusive, diverse teams; write clear labelling guidelines; involve the people affected in design and testing.', demo: '' },
+  { id: 'inter', name: 'Interaction bias', short: 'Feedback loops amplify it', what: 'Once deployed, the system\'s own outputs change the data it learns from next. Small biases grow over time because the model keeps learning from what it already chose.', ex: 'A recommender shows more of what got clicks; people click what they are shown; extreme or false content can get amplified. A hiring tool that rejects a group never sees how well that group would have done.', fix: 'Run regular audits after deployment; monitor outcomes per group over time; keep a human in the loop for high-stakes decisions.', demo: '' }];
+let srcSel = 0;
+function srcUI() {
+  $('srcs').innerHTML = SRC.map((s, i) => `<button aria-pressed="${i === srcSel}" data-i="${i}" data-tip="Show what ${s.name.toLowerCase()} is, a real example, and how to reduce it."><b>${i + 1} · ${s.name}</b><small>${s.short}</small></button>`).join('');
+  $('srcs').querySelectorAll('button').forEach(b => b.onclick = () => { srcSel = +b.dataset.i; srcUI(); });
+  const s = SRC[srcSel];
+  $('srcinfo').innerHTML = `<h3>${s.name}</h3><p style="margin:0 0 6px"><b>What it is.</b> ${s.what}</p><p style="margin:0 0 6px"><b>Example.</b> ${s.ex}</p><p style="margin:0"><b>How to reduce it.</b> ${s.fix}</p>${s.demo ? `<p class="note" style="margin:8px 0 0">${s.demo}</p>` : ''}`;
+}
+$('mitig').innerHTML = [['Diverse, representative data', 'Check who is in the training data and who is missing; collect more where groups are under-represented.'],
+  ['Bias-detection tools and fairness metrics', 'Measure results for each group separately, for example selection rates and the disparate-impact ratio used in the demo.'],
+  ['Inclusive teams', 'People with different backgrounds notice different problems in data, labels and design.'],
+  ['Regular audits', 'Test the system before launch and keep checking after deployment, since feedback loops can create new bias over time.'],
+  ['Transparency and accountability', 'Explain how decisions are made and who is responsible, so unfair outcomes can be challenged and corrected.']]
+  .map(([a, b], i) => `<div class="mit"><span>${i + 1}</span><div><b>${a}</b><br><span class="note" style="font:inherit;color:var(--mute);font-size:14px">${b}</span></div></div>`).join('');
+const SPOT = [['A loan model was trained on 20 years of approvals made by managers who rarely approved women.', 0],
+  ['A model uses home postcode as a feature; postcode closely tracks ethnicity in that city.', 1],
+  ['A video app recommends more of what users watched, so a few extreme channels keep growing.', 3],
+  ['An all-male team never tested a voice assistant with higher-pitched voices.', 2]];
+$('spot').innerHTML = SPOT.map(([q], i) => `<div class="sq"><div>${q}</div><div class="row" style="margin-top:4px" data-q="${i}">${SRC.map((s, k) => `<button data-k="${k}" data-tip="Choose ${s.name.toLowerCase()} as the main source.">${s.name.replace(' bias', '')}</button>`).join('')}</div><div class="note" id="spa${i}"></div></div>`).join('');
+$('spot').querySelectorAll('[data-q] button').forEach(b => b.onclick = () => {
+  const i = +b.parentNode.dataset.q, k = +b.dataset.k, ok = SPOT[i][1] === k;
+  b.parentNode.querySelectorAll('button').forEach(x => x.className = ''); b.className = ok ? 'right' : 'wrong';
+  $('spa' + i).textContent = ok ? 'Correct.' : `Mainly ${SRC[SPOT[i][1]].name.toLowerCase()}: ${SRC[SPOT[i][1]].short.toLowerCase()}.`;
+});
+srcUI();
+let diB = NaN;
+const setB = (b, t) => { if (b !== null) $('bias').value = b; if (t !== null) $('t').value = t; update(); };
+const rep = () => { const s = stats(); return `Selection rate A = ${(100 * s.ra).toFixed(0)}%, B = ${(100 * s.rb).toFixed(0)}%, so <b>DI = ${isNaN(s.di) ? '—' : s.di.toFixed(2)}</b>${isNaN(s.di) ? '' : s.di >= 0.8 ? ' (passes the four-fifths rule)' : ' (below 0.8: flagged)'}.`; };
+L.slowmo($('slowmo'), { title: 'how bias in data becomes unfair decisions',
+  intro: 'Starts with a fair model, then lets bias from past hiring data creep in, then moves the pass mark. Watch Group B\'s dots slide left and the fairness ratio fall.',
+  script: () => [
+    { say: () => 'A fair model: bias b = 0 and pass mark t = 0.5. Both groups are scored by the same rule. ' + rep(), run: () => setB(0, 0.5), ms: 2600 },
+    ...[0.25, 0.5, 0.75, 1.0].map(b => ({ say: () => `Bias b = ${b}: the model learned from past decisions that favoured Group A, so every Group B score drops by ${b}. Equally qualified B applicants slide left of the pass mark. ` + rep(), run: () => setB(b, null), ms: 2200 })),
+    { say: () => 'Now the bias stays at 1.0 and we move the pass mark. A lenient pass mark (t = −1) lets almost everyone through. ' + rep(), run: () => setB(null, -1), ms: 2600 },
+    ...[0, 1].map(t => ({ say: () => `Pass mark t = ${t}: ` + rep() + (t >= 1 ? ' The stricter the pass mark, the bigger the gap between the groups.' : ''), run: () => setB(null, t), ms: 2200 })),
+    { say: () => `Audit: remove the bias (b = 0) with the pass mark at t = 0, where the biased model had DI = ${diB.toFixed(2)}. ` + rep() + ' Fixing the data, not just moving the threshold, is what restores fairness. (With only 80 applicants per group, chance alone still moves DI a little, especially at strict pass marks.)', run: () => { $('bias').value = 1; $('t').value = 0; diB = stats().di; setB(0, 0); }, ms: 3200 }],
+  reset: () => setB(0.8, 0.5) });
+update();
+}</script>
+</body></html>

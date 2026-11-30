@@ -1,0 +1,581 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono&family=Spectral:wght@500&display=swap" rel="stylesheet"><style>/*
+VOICE: a calm lab notebook for first-year students; clear, exact, unhurried.
+IDEA: a printed lab sheet where picture, formula and code sit side by side and share ink colours.
+PICTURE: one large live canvas per topic, with small supporting plots under it.
+COLOUR and TYPE: white paper, near-black ink, ultramarine (fit/data), red (loss), gold (tuned value); Spectral titles, Inter body, JetBrains Mono code.
+LAYOUT: topic bar, finding as title, See it / Write it / Code it / Try this bands, one column on phones.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d0e18);--panel:light-dark(#f5f6f9,#161828);--line:light-dark(#dfe2ea,#2a2d45);
+--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5d6170,#a3a6bb);
+--c1:light-dark(#1d2bd8,#7d89ff);--c2:light-dark(#c8202f,#ff6b78);--c3:light-dark(#b07c00,#f2c14e);--c4:light-dark(#14110f,#ecebf2);
+--ca:light-dark(#0f8b8d,#3fd0c9);--cb:light-dark(#e0741c,#ff9d4d);--cc:light-dark(#7b3fbf,#c39bff);
+--code:light-dark(#f3f4f8,#12142a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--c1)}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.6vw,48px)}h2{font-size:28px;margin-bottom:10px}h3{font-size:19px;margin-bottom:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.band{padding:clamp(22px,3.4vw,48px) 0;border-top:1px solid var(--line)}
+.topics{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.topics .scroll{display:flex;gap:4px;padding:8px max(4vw,16px);max-width:1240px;margin:0 auto}
+.topics a,.topics span{flex:none;font-size:13px;padding:6px 10px;border-radius:999px;text-decoration:none;color:var(--ink);border:1px solid transparent;white-space:nowrap}
+.topics a:hover{border-color:var(--line)}
+.topics a.cur{background:var(--ink);color:var(--bg)}
+.topics span{color:var(--mute);opacity:.6}
+.scroll{overflow-x:auto}
+header.hero{padding-top:clamp(22px,4vw,48px);padding-bottom:18px}
+.wk{font-size:14px;color:var(--mute);margin-bottom:8px}
+.lede{font-size:18px;color:var(--mute);max-width:68ch;margin:12px 0 0}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.fig{position:relative;min-height:340px;border-radius:10px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.fig.sm{min-height:220px}.fig.xs{min-height:170px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.cap{font-size:13px;color:var(--mute);margin:6px 2px 0}
+.ctl{display:grid;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.sl{display:block;font-size:14px}label.sl input,label.sl select{display:block;width:100%;margin-top:2px}
+label.sl b{font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:var(--c3)}
+button,select,.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+input[type=text],textarea{font:inherit;font-size:16px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat small{display:block;font-size:13px;color:var(--mute)}
+.stat b{font-size:22px;font-variant-numeric:tabular-nums;font-weight:600}
+.keys{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.key{display:inline-flex;align-items:center;gap:8px}
+.key i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.k-1{color:var(--c1)}.k-2{color:var(--c2)}.k-3{color:var(--c3)}.k-4{color:var(--c4)}
+.eq{font-size:17px;overflow-x:auto;padding:6px 0}
+.eqs{display:grid;gap:12px}
+.live{font-variant-numeric:tabular-nums;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:15px;overflow-wrap:anywhere}
+.dim{opacity:.18;transition:opacity .15s}
+.hot{opacity:1}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+pre.code{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px 0;margin:0;font:13.5px/1.55 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto}
+pre.code span{display:block;padding:0 14px 0 12px;border-left:4px solid transparent;white-space:pre}
+pre.code span.k-1{border-left-color:var(--c1);color:inherit}pre.code span.k-2{border-left-color:var(--c2);color:inherit}
+pre.code span.k-3{border-left-color:var(--c3);color:inherit}pre.code span.k-4{border-left-color:var(--c4);color:inherit}
+pre.code .cm{color:var(--mute)}
+.codehead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+details.try{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
+details.try summary{cursor:pointer;font-weight:600;min-height:28px}
+details.try summary::marker{color:var(--c3)}
+details.try .ans{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+details.try .ans summary{font-weight:500;color:var(--c1)}
+ol.tasks{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.note{font-size:13px;color:var(--mute)}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.narr{background:var(--bg);border-left:4px solid var(--c3);padding:8px 12px;border-radius:0 10px 10px 0;min-height:48px}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--mute);font-size:14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+td.n,th.n{text-align:right}
+@media(max-width:600px){h2{font-size:24px}.lede{font-size:16px}table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.topics{display:flex;align-items:center}
+.topics .scroll{flex:1}
+.thm{flex:none;margin-right:max(4vw,16px);font-size:13px;min-height:36px;padding:4px 12px;border-radius:999px;white-space:nowrap}
+.tip{position:fixed;z-index:100;max-width:min(280px,90vw);background:var(--ink);color:var(--bg);font:13px/1.4 Inter,system-ui,sans-serif;padding:7px 10px;border-radius:8px;pointer-events:none;opacity:0;transition:opacity .12s;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.tip.on{opacity:1}
+
+.slowmo{margin:0 0 16px;border-color:var(--c3)}
+.smhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.bar.sm{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:10px 0 8px}.bar.sm i{display:block;width:0;height:100%;background:var(--c3);transition:width .2s}
+.smsay{font-size:15px}
+.smcode{margin-top:10px}
+pre.code span.hl{background:light-dark(#fff3c4,#3d3214);border-left-color:var(--c3);font-weight:600}
+</style><title>Week 10 · Transfer Learning Lab</title>
+<style>
+.tiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.tiles canvas{width:100%;aspect-ratio:1/1;border-radius:4px;border:1px solid var(--line);image-rendering:pixelated;background:var(--bg);display:block}
+.tiles .t{position:relative}.tiles .t b{position:absolute;right:3px;bottom:1px;font-size:12px;text-shadow:0 0 3px var(--bg)}
+.bars{display:grid;gap:10px}
+.brow{display:grid;grid-template-columns:120px minmax(0,1fr) 58px;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
+.btrack{height:16px;border-radius:8px;background:var(--line);overflow:hidden;position:relative}.btrack i{display:block;height:100%}
+.btrack s{position:absolute;top:0;bottom:0;width:2px;background:var(--mute)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg [aria-selected=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:600px){.tiles{grid-template-columns:repeat(6,minmax(0,1fr))}.brow{grid-template-columns:92px minmax(0,1fr) 50px}}
+</style></head><body>
+<nav id="topics"></nav>
+<main>
+<header class="hero wrap">
+  <div class="wk">BAI1013 · Week 10 · Computer vision: custom classification with transfer learning</div>
+  <h1>With only a few labelled images, features borrowed from a related task usually beat learning from scratch</h1>
+  <p class="lede">A small network first learned to recognise 10 kinds of strokes in thousands of tiny 8 × 8 images, our stand-in for ImageNet. Now it meets new shapes with only a handful of labels. Compare training from scratch, reusing the frozen features with a new head, and fine-tuning, all trained live in your browser.</p>
+</header>
+
+<section class="band"><div class="wrap">
+  <h2>See it</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Training images for the new task <span class="note" id="trn"></span></h3>
+      <div class="tiles" id="train"></div>
+      <h3 style="margin-top:16px">Test accuracy on 400 unseen images</h3>
+      <div class="bars" id="bars"></div>
+      <p class="note">The grey tick at 50% is guessing.</p>
+    </div>
+    <div class="card ctl">
+      <label class="sl">New task<select id="task"><option value="xp">X vs + (built from strokes the base knows)</option><option value="tl">T vs L</option><option value="eq">= vs ‖ (lines between the known positions)</option></select></label>
+      <label class="sl">Labelled images per class = <b id="nv"></b><input type="range" id="n" min="2" max="40" value="4"></label>
+      <label class="row" style="gap:6px"><input type="checkbox" id="aug"> Augment: add left–right flipped copies</label>
+      <div class="row"><button class="pri" id="go">Train all three</button><button id="newd">New sample</button></div>
+      <div class="narr note" id="narr">Pretraining the base network…</div>
+    </div>
+  </div>
+  <div id="slowmo"></div>
+  <div class="grid" style="margin-top:16px">
+    <div class="card">
+      <h3>What the hidden neurons look for</h3>
+      <div class="seg" role="tablist"><button role="tab" aria-selected="true" data-f="base">Pretrained base (frozen)</button><button role="tab" aria-selected="false" data-f="scratch">From scratch, after training</button></div>
+      <div class="tiles k-1" id="filt" style="margin-top:10px"></div>
+      <p class="note">Each tile shows one hidden neuron's 64 input weights (red = positive, blue = negative). Many pretrained filters show bars and diagonals; filters learned from a few images stay mostly noise.</p>
+    </div>
+    <div class="card">
+      <h3>Unseen test images</h3>
+      <div class="seg" role="tablist"><button role="tab" aria-selected="false" data-m="scratch">Scratch</button><button role="tab" aria-selected="true" data-m="frozen">Frozen base</button><button role="tab" aria-selected="false" data-m="fine">Fine-tuned</button></div>
+      <div class="tiles" id="gal" style="margin-top:10px"></div>
+      <p class="note">✓ correct, ✗ wrong, followed by the predicted class, for the chosen model.</p>
+    </div>
+  </div>
+  <div class="grid" style="margin-top:16px">
+    <div><div class="fig sm" id="f-sweep"></div><p class="cap">Test accuracy against the number of labelled images per class (mean of 3 samples). Press Run the sweep.</p></div>
+    <div class="card"><h3>The base network</h3>
+      <p class="note" style="margin-top:0">Pretrained on 3,000 noisy, randomly shifted 8 × 8 images of 10 stroke types: 3 horizontal lines, 3 vertical lines, 2 diagonals, a box and a diamond. 64 pixels → 24 tanh neurons → 10 classes.</p>
+      <div class="stats" id="base"></div><div class="row" style="margin-top:8px"><button id="sweep">Run the sweep</button></div></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Write it</h2>
+  <div id="keys"></div>
+  <div class="eqs card">
+    <div class="eq">\( \class{k-1}{\mathbf h = \tanh(W\mathbf x + \mathbf b)} \ \ (\mathbf x: 64 \text{ pixels},\ \mathbf h: 24 \text{ features}) \qquad \class{k-3}{\hat y = \sigma(\mathbf v^\top \mathbf h + c)} \ \ \text{(new head)}\)</div>
+    <div class="eq">\( \class{k-2}{J} = -\frac{1}{n}\sum_i \big[y_i\log\hat y_i + (1-y_i)\log(1-\hat y_i)\big] \qquad \text{frozen: only } \class{k-3}{\mathbf v, c} \text{ move} \qquad \class{k-4}{\text{fine-tune: } W, \mathbf b, \mathbf v, c \text{ all move, small } \eta}\)</div>
+    <div class="eq">\( \text{trainable: scratch } 64\cdot 24 + 24 + 24 + 1 = 1609 \qquad \class{k-3}{\text{frozen base: } 24 + 1 = 25}\)</div>
+    <div class="live" id="live"></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>Code it</h2><p class="note">Keras tab: the slides' ResNet50 workflow for your own image folders, written so it runs. NumPy tab: the frozen-head training this page does.</p><div id="code"></div></div></section>
+<section class="band"><div class="wrap"><h2>Try this</h2><ol class="tasks" id="tasks"></ol></div></section>
+</main>
+<footer id="foot"></footer>
+<script>// Shared core for BAI1013 interactive labs. Inlined into every page by build.py.
+window.L = (() => {
+  const TOPICS = [
+    ['index.html', 'Home'],
+    ['week01.html', '1 · What is AI'], ['week02.html', '2 · Python & NumPy'], ['week03a.html', '3a · Files'], ['week03b.html', '3b · APIs'],
+    ['week04.html', '4 · AI, ML, DL & ANNs'], ['week05.html', '5 · Linear Regression'], ['week06.html', '6 · Classification'],
+    ['week07.html', '7 · Clustering'], ['week08a.html', '8a · NLP'], ['week08b.html', '8b · Chatbots'], ['week09.html', '9 · CNNs'],
+    ['week10.html', '10 · Transfer Learning']];
+  const L = { TOPICS, key: 0, onKey: [], onTheme: [], TIPS: {} };
+
+  L.nav = (cur) => {
+    const n = document.getElementById('topics'); if (!n) return;
+    n.className = 'topics';
+    n.innerHTML = '<div class="scroll">' + TOPICS.map(([h, t]) =>
+      `<a href="${h}"${h === cur ? ' class="cur" aria-current="page"' : ''}>${t}</a>`).join('') + '</div>';
+    const c = n.querySelector('.cur'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' });
+    // theme switch: Auto -> Light -> Dark, remembered in this browser
+    const root = document.documentElement, viewer = root.dataset.theme || '';
+    const names = { auto: 'Theme: Auto', light: 'Theme: Light', dark: 'Theme: Dark' };
+    const apply = (m) => { if (m === 'auto') { if (viewer) root.dataset.theme = viewer; else delete root.dataset.theme; } else root.dataset.theme = m; btn.textContent = names[m]; btn.dataset.mode = m; L.onTheme.forEach(f => f()); };
+    const btn = document.createElement('button'); btn.className = 'thm'; btn.id = 'theme-btn'; n.appendChild(btn);
+    let mode = 'auto'; try { mode = localStorage.getItem('bai1013-theme') || 'auto'; } catch (e) { }
+    apply(mode);
+    btn.addEventListener('click', () => { const nx = { auto: 'light', light: 'dark', dark: 'auto' }[btn.dataset.mode]; try { localStorage.setItem('bai1013-theme', nx); } catch (e) { } apply(nx); });
+    const f = document.getElementById('foot');
+    if (f) f.innerHTML = '<div class="wrap">Dr. Wan Siti Halimatul Munirah Wan Ahmad · BAI1013 Introduction to Artificial Intelligence · ' +
+      'Department of Data Science and Artificial Intelligence, School of Computing and Artificial Intelligence, Sunway University</div>';
+  };
+
+  // seeded RNG
+  L.rng = (seed) => {
+    let a = seed >>> 0;
+    const r = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    r.n = () => { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    return r;
+  };
+  L.fmt = (x, d = 2) => (Math.abs(x) < 1e-12 ? 0 : x).toFixed(d);
+  L.esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let probe = null;
+  L.col = (v) => { // resolve a CSS variable (may use light-dark()) to an rgb() string
+    if (!probe) { probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe); }
+    probe.style.color = ''; probe.style.color = `var(${v})`; return getComputedStyle(probe).color || '#888';
+  };
+  L.C = () => ({ c1: L.col('--c1'), c2: L.col('--c2'), c3: L.col('--c3'), c4: L.col('--c4'), ca: L.col('--ca'), cb: L.col('--cb'), cc: L.col('--cc'),
+    ink: L.col('--ink'), mute: L.col('--mute'), line: L.col('--line'), bg: L.col('--bg'), panel: L.col('--panel') });
+  L.alpha = (c, a) => { // works for #rrggbb
+    if (c[0] !== '#' || c.length < 7) return c; const n = parseInt(c.slice(1, 7), 16);
+    return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+  };
+  const toHex = (s) => { const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/); if (!m) return s; return '#' + [m[1], m[2], m[3]].map(x => (+x).toString(16).padStart(2, '0')).join(''); };
+  const _col = L.col; L.col = (v) => toHex(_col(v));
+
+  // canvas with DPR + resize
+  const canvases = [];
+  L.canvas = (fig, draw) => {
+    const cv = document.createElement('canvas'); fig.appendChild(cv);
+    const o = { cv, ctx: cv.getContext('2d'), W: 0, H: 0 };
+    o.redraw = () => {
+      const r = fig.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+      if (!r.width) return;
+      o.W = r.width; o.H = r.height; cv.width = Math.round(o.W * d); cv.height = Math.round(o.H * d);
+      o.ctx.setTransform(d, 0, 0, d, 0, 0); o.ctx.clearRect(0, 0, o.W, o.H);
+      try { draw(o.ctx, o.W, o.H, L.C()); } catch (e) { console.error(e); }
+    };
+    const ro = new ResizeObserver(() => o.redraw()); ro.observe(fig);
+    o.pos = (ev) => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+    canvases.push(o); return o;
+  };
+  L.redrawAll = () => canvases.forEach(c => c.redraw());
+  new MutationObserver(() => L.redrawAll()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => L.redrawAll());
+
+  // axes: returns mapping {x(),y(),ix(),iy(),box}
+  L.axes = (ctx, W, H, xr, yr, C, o = {}) => {
+    const p = { l: o.l ?? 46, r: o.r ?? 12, t: o.t ?? 12, b: o.b ?? 34 };
+    const bx = { x: p.l, y: p.t, w: W - p.l - p.r, h: H - p.t - p.b };
+    const X = v => bx.x + (v - xr[0]) / (xr[1] - xr[0]) * bx.w;
+    const Y = v => bx.y + bx.h - (v - yr[0]) / (yr[1] - yr[0]) * bx.h;
+    const m = { x: X, y: Y, ix: px => xr[0] + (px - bx.x) / bx.w * (xr[1] - xr[0]), iy: py => yr[0] + (bx.y + bx.h - py) / bx.h * (yr[1] - yr[0]), box: bx };
+    if (o.none) return m;
+    ctx.save(); ctx.strokeStyle = C.line; ctx.fillStyle = C.mute; ctx.lineWidth = 1; ctx.font = '12px Inter,sans-serif';
+    const ticks = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const s = [1, 2, 5, 10].map(k => k * st).find(k => (b - a) / k <= n) || st * 10; const out = []; for (let v = Math.ceil(a / s) * s; v <= b + 1e-9; v += s) out.push(+v.toFixed(10)); return out; };
+    const nx = W < 420 ? 4 : 7, ny = H < 220 ? 3 : 5;
+    ctx.textAlign = 'center';
+    for (const v of (o.xt || ticks(xr[0], xr[1], nx))) { const x = X(v); ctx.globalAlpha = .6; ctx.beginPath(); ctx.moveTo(x, bx.y); ctx.lineTo(x, bx.y + bx.h); ctx.stroke(); ctx.globalAlpha = 1; ctx.fillText(o.xf ? o.xf(v) : +v.toFixed(4), x, bx.y + bx.h + 15); }
+    ctx.textAlign = 'right';
+    for (const v of (o.yt || ticks(yr[0], yr[1], ny))) { const y = Y(v); ctx.globalAlpha = .6; ctx.beginPath(); ctx.moveTo(bx.x, y); ctx.lineTo(bx.x + bx.w, y); ctx.stroke(); ctx.globalAlpha = 1; ctx.fillText(o.yf ? o.yf(v) : +v.toFixed(4), bx.x - 6, y + 4); }
+    ctx.strokeStyle = C.mute; ctx.strokeRect(bx.x, bx.y, bx.w, bx.h);
+    ctx.fillStyle = C.ink; ctx.font = '13px Inter,sans-serif';
+    if (o.xl) { ctx.textAlign = 'center'; ctx.fillText(o.xl, bx.x + bx.w / 2, H - 4); }
+    if (o.yl) { ctx.save(); ctx.translate(12, bx.y + bx.h / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText(o.yl, 0, 0); ctx.restore(); }
+    ctx.restore(); return m;
+  };
+  L.dot = (ctx, x, y, r, fill, stroke) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); } };
+  L.line = (ctx, pts, col, w = 2, dash) => { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; if (dash) ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.restore(); };
+  L.text = (ctx, s, x, y, col, al = 'left', f = '13px Inter,sans-serif') => { ctx.save(); ctx.fillStyle = col; ctx.font = f; ctx.textAlign = al; ctx.fillText(s, x, y); ctx.restore(); };
+  // emphasis for canvas: 1 if no key or key matches, else faded
+  L.em = (k) => (!L.key || L.key === k) ? 1 : 0.2;
+
+  // key buttons: [{k, label}]
+  L.keys = (el, keys) => {
+    el.className = 'keys';
+    el.innerHTML = keys.map(o => `<button class="key" data-k="${o.k}" aria-pressed="false"><i style="background:var(--c${o.k})"></i>${o.label}</button>`).join('') +
+      '<span class="note" style="align-self:center">Hover or tap a key to light up the matching equation, code and picture.</span>';
+    const set = (k) => {
+      L.key = k;
+      el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.k === k)));
+      document.querySelectorAll('main .k-1, main .k-2, main .k-3, main .k-4').forEach(n => {
+        if (n.closest('.keys')) return;
+        const on = !k || n.classList.contains('k-' + k);
+        n.classList.toggle('dim', !on);
+      });
+      L.redrawAll(); L.onKey.forEach(f => f(k));
+    };
+    let sticky = 0;
+    el.querySelectorAll('button').forEach(b => {
+      const k = +b.dataset.k;
+      b.addEventListener('mouseenter', () => { if (!sticky) set(k); });
+      b.addEventListener('mouseleave', () => { if (!sticky) set(0); });
+      b.addEventListener('click', () => { sticky = sticky === k ? 0 : k; set(sticky); });
+    });
+    L.setKey = set;
+  };
+
+  // code tabs: tabs = [{name, gen}] ; gen() returns array of lines; a line starting "§N " is tagged with key N
+  L.code = (el, tabs) => {
+    let cur = 0;
+    el.innerHTML = `<div class="codehead"><div class="tabs" role="tablist">${tabs.map((t, i) => `<button role="tab" aria-selected="${i === 0}" data-i="${i}">${t.name}</button>`).join('')}</div>
+      <button class="copy">Copy this tab</button></div><pre class="code"></pre><p class="note copied" aria-live="polite"></p>`;
+    const pre = el.querySelector('pre'), msg = el.querySelector('.copied');
+    let plain = '';
+    const render = () => {
+      const lines = tabs[cur].gen();
+      plain = lines.map(s => s.replace(/^§\d /, '')).join('\n');
+      pre.innerHTML = lines.map(s => {
+        const m = s.match(/^§(\d) /); const k = m ? m[1] : 0; const t = m ? s.slice(3) : s;
+        let h = L.esc(t); const ci = t.indexOf('#');
+        if (ci >= 0 && !/['"][^'"]*#/.test(t.slice(0, ci + 1))) h = L.esc(t.slice(0, ci)) + '<i class="cm" style="font-style:normal">' + L.esc(t.slice(ci)) + '</i>';
+        return `<span${k ? ` class="k-${k}${L.key && +k !== L.key ? ' dim' : ''}"` : ''}>${h || ' '}</span>`;
+      }).join('');
+    };
+    el.querySelectorAll('[role=tab]').forEach(b => b.addEventListener('click', () => {
+      cur = +b.dataset.i; el.querySelectorAll('[role=tab]').forEach(x => x.setAttribute('aria-selected', String(x === b))); render();
+    }));
+    el.querySelector('.copy').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(plain); msg.textContent = 'Copied.'; }
+      catch (e) { msg.textContent = 'Copy was blocked here. Select the code and copy it by hand.'; }
+      setTimeout(() => msg.textContent = '', 2500);
+    });
+    render(); return render;
+  };
+
+  // simple slider binding: returns getter
+  L.slider = (id, fmt, on) => {
+    const s = document.getElementById(id), o = document.getElementById(id + 'v');
+    const up = () => { if (o) o.textContent = fmt ? fmt(+s.value) : s.value; on && on(+s.value); };
+    s.addEventListener('input', up); if (o) o.textContent = fmt ? fmt(+s.value) : s.value;
+    return () => +s.value;
+  };
+  L.sigmoid = z => 1 / (1 + Math.exp(-z));
+
+  // slow-motion player. script() returns [{say: string, run: fn, ms?: number}]; it is built fresh on Restart / first Play.
+  L.slowmo = (el, o) => {
+    el.className = 'card slowmo';
+    // place the player at the top of its section, straight under the section heading
+    const h2 = el.closest('.wrap') && el.closest('.wrap').querySelector(':scope > h2'); if (h2) h2.after(el);
+    el.innerHTML = `<div class="smhead"><h3>Slow motion: ${o.title}</h3><span class="note sc"></span></div>
+      <p class="note" style="margin:2px 0 8px">${o.intro}</p>
+      <div class="row"><button class="pri smplay" data-tip="Play the process step by step with narration. Press again to pause.">▶ Play</button>
+      <button class="smnext" data-tip="Do just the next step, then stop, so you can explain it.">Next step</button>
+      <button class="smreset" data-tip="Go back to the start of the slow-motion sequence, using the current settings.">Restart</button>
+      <label class="row" style="gap:6px;font-size:14px">Speed <select class="smspd" aria-label="Slow-motion speed"><option value="2">0.5×</option><option value="1" selected>1×</option><option value="0.5">2×</option></select></label></div>
+      <div class="bar sm"><i></i></div><div class="narr smsay" aria-live="polite">Press Play to start.</div><pre class="code smcode" hidden></pre>`;
+    const q = s => el.querySelector(s); let steps = null, i = 0, timer = null;
+    const stop = () => { clearTimeout(timer); timer = null; q('.smplay').textContent = '▶ Play'; };
+    const fresh = () => { steps = o.script(); i = 0; };
+    const show = () => { q('.sc').textContent = steps ? `Step ${Math.min(i, steps.length)} of ${steps.length}` : ''; q('.bar i').style.width = steps ? (100 * i / steps.length) + '%' : '0'; };
+    const one = () => {
+      if (!steps || i >= steps.length) fresh();
+      const s = steps[i++]; try { s.run && s.run(); } catch (e) { console.error(e); }
+      q('.smsay').innerHTML = typeof s.say === 'function' ? s.say() : s.say; show();
+      // optional code for this step: lines starting with "» " are the new / important lines
+      const cl = typeof s.code === 'function' ? s.code() : s.code, pc = q('.smcode');
+      if (cl) { pc.hidden = false; pc.innerHTML = cl.map(l => { const hl = l.startsWith('» '), x = hl ? l.slice(2) : l, ci = x.indexOf('#'); const h = ci >= 0 ? L.esc(x.slice(0, ci)) + '<i class="cm" style="font-style:normal">' + L.esc(x.slice(ci)) + '</i>' : L.esc(x); return `<span class="${hl ? 'hl' : ''}">${h || ' '}</span>`; }).join(''); }
+      else if (o.keepCode !== true) pc.hidden = true;
+      return s;
+    };
+    const loop = () => { const s = one(); if (i >= steps.length) { stop(); q('.smplay').textContent = '▶ Play again'; return; } timer = setTimeout(loop, (s.ms || 1400) * +q('.smspd').value); };
+    q('.smplay').onclick = () => { if (timer) { stop(); return; } if (!steps || i >= steps.length) fresh(); q('.smplay').textContent = '❚❚ Pause'; loop(); };
+    q('.smnext').onclick = () => { stop(); one(); };
+    q('.smreset').onclick = () => { stop(); fresh(); o.reset && o.reset(); q('.smsay').textContent = 'Back at the start. Press Play or Next step.'; q('.smcode').hidden = true; show(); };
+    L.smStop = stop;
+  };
+
+  // hover tips for every button: data-tip, then L.TIPS['#id'], then L.TIPS[visible text], then built-in tips
+  const tipFor = (b) => {
+    if (b.dataset.tip) return b.dataset.tip;
+    const txt = b.textContent.trim();
+    if (b.id && L.TIPS['#' + b.id]) return typeof L.TIPS['#' + b.id] === 'function' ? L.TIPS['#' + b.id](b) : L.TIPS['#' + b.id];
+    if (L.TIPS[txt]) return L.TIPS[txt];
+    if (b.id === 'theme-btn') return 'Switch the colour theme: Auto (follows your device), Light or Dark. Your choice is remembered on this device.';
+    if (b.classList.contains('key')) return `Highlight "${txt}" in the equations, the code and the picture together. Click to keep it on; click again to turn it off.`;
+    if (b.classList.contains('copy')) return 'Copy the code in this tab, with the current settings, so you can paste it into Jupyter or Colab.';
+    if (b.getAttribute('role') === 'tab' && b.closest('#code')) return `Show the code written with ${txt}. It updates whenever you change a control.`;
+    return '';
+  };
+  let tipEl = null, tipT = null;
+  const showTip = (b) => {
+    const s = tipFor(b); if (!s) return;
+    if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'tip'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl); }
+    tipEl.textContent = s; tipEl.classList.add('on');
+    const r = b.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    let x = r.left + r.width / 2 - w / 2; x = Math.max(8, Math.min(innerWidth - w - 8, x));
+    let y = r.top - h - 8; if (y < 8) y = r.bottom + 8;
+    tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
+  };
+  const hideTip = () => { if (tipEl) tipEl.classList.remove('on'); clearTimeout(tipT); };
+  document.addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('button'); if (b && e.pointerType === 'mouse') showTip(b); });
+  document.addEventListener('pointerout', e => { const b = e.target.closest && e.target.closest('button'); if (b && e.pointerType === 'mouse' && !b.contains(e.relatedTarget)) hideTip(); });
+  document.addEventListener('focusin', e => { const b = e.target.closest && e.target.closest('button'); if (b && b.matches(':focus-visible')) showTip(b); });
+  document.addEventListener('focusout', hideTip);
+  document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('button'); if (b && e.pointerType !== 'mouse') { clearTimeout(tipT); tipT = setTimeout(() => { showTip(b); tipT = setTimeout(hideTip, 2600); }, 350); } });
+  document.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse' && tipEl && !tipEl.classList.contains('on')) clearTimeout(tipT); });
+  addEventListener('scroll', hideTip, { passive: true });
+  return L;
+})();
+window.MathJax = { tex: { inlineMath: [['\\(', '\\)']] }, svg: { fontCache: 'global', scale: 1.02 }, startup: { typeset: true } };
+</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<script>{
+L.nav('week10.html');
+Object.assign(L.TIPS, {"#go": "Train all three models (from scratch, frozen base, fine-tuned) on the current training images and test them on 400 new images.", "#newd": "Draw a different random set of training images and train the three models again.", "#sweep": "Train the three models at 2, 4, 8, 16 and 32 images per class (3 samples each) and plot test accuracy. Takes about 10 seconds.", "Pretrained base (frozen)": "Show the 24 filters (input weights) of the base network learned on the big stroke dataset.", "From scratch, after training": "Show the 24 filters of the model trained only on the few new images.", "Scratch": "Mark the test images with the from-scratch model's predictions.", "Frozen base": "Mark the test images with the frozen-base model's predictions.", "Fine-tuned": "Mark the test images with the fine-tuned model's predictions."});
+const $ = id => document.getElementById(id);
+const S = 8, D = 64, H = 24;
+const SRC = [[[[1.5, 1], [1.5, 6]]], [[[3.5, 1], [3.5, 6]]], [[[5.5, 1], [5.5, 6]]], [[[1, 1.5], [6, 1.5]]], [[[1, 3.5], [6, 3.5]]], [[[1, 5.5], [6, 5.5]]], [[[1, 1], [6, 6]]], [[[1, 6], [6, 1]]],
+  [[[2, 2], [2, 5]], [[2, 5], [5, 5]], [[5, 5], [5, 2]], [[5, 2], [2, 2]]], [[[1.5, 3.5], [3.5, 5.5]], [[3.5, 5.5], [5.5, 3.5]], [[5.5, 3.5], [3.5, 1.5]], [[3.5, 1.5], [1.5, 3.5]]]];
+const TGT = { xp: [[[[1, 1], [6, 6]], [[1, 6], [6, 1]]], [[[3.5, 1], [3.5, 6]], [[1, 3.5], [6, 3.5]]], ['X', '+']],
+  tl: [[[[1.5, 1], [1.5, 6]], [[1.5, 3.5], [6, 3.5]]], [[[1, 1.5], [6, 1.5]], [[6, 1.5], [6, 6]]], ['T', 'L']],
+  eq: [[[[2.2, 1], [2.2, 6]], [[4.8, 1], [4.8, 6]]], [[[1, 2.2], [6, 2.2]], [[1, 4.8], [6, 4.8]]], ['=', '‖']] };
+function draw(segs, r) {
+  const dx = Math.floor(r() * 3) - 1, dy = Math.floor(r() * 3) - 1, img = new Float64Array(D);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    let v = 0;
+    segs.forEach(([[r1, c1], [r2, c2]]) => { r1 += dy; r2 += dy; c1 += dx; c2 += dx; const vx = r2 - r1, vy = c2 - c1, l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((y - r1) * vx + (x - c1) * vy) / l2)); v = Math.max(v, Math.max(0, Math.min(1, 1.2 - Math.hypot(y - r1 - t * vx, x - c1 - t * vy)))); });
+    img[y * S + x] = Math.max(-0.5, Math.min(1.5, v + 0.3 * r.n()));
+  }
+  return img;
+}
+const flip = im => { const o = new Float64Array(D); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) o[y * S + x] = im[y * S + S - 1 - x]; return o; };
+const hid = (M, x) => { const h = new Float64Array(H); for (let j = 0; j < H; j++) { let s = M.b[j]; const w = M.W[j]; for (let i = 0; i < D; i++) s += w[i] * x[i]; h[j] = Math.tanh(s); } return h; };
+const prob = (M, x) => { const h = hid(M, x); let z = M.c; for (let j = 0; j < H; j++) z += M.v[j] * h[j]; return L.sigmoid(z); };
+let BASE = null;
+function pretrain() {
+  const r = L.rng(42), X = [], Y = [], K = SRC.length;
+  SRC.forEach((sg, k) => { for (let i = 0; i < 300; i++) { X.push(draw(sg, r)); Y.push(k); } });
+  const M = { W: Array.from({ length: H }, () => Float64Array.from({ length: D }, () => r.n() * 0.2)), b: new Float64Array(H) };
+  const V = Array.from({ length: K }, () => Float64Array.from({ length: H }, () => r.n() * 0.1)), C = new Float64Array(K);
+  const mW = Array.from({ length: H }, () => new Float64Array(D)), mb = new Float64Array(H), mV = Array.from({ length: K }, () => new Float64Array(H)), mC = new Float64Array(K);
+  const idx = X.map((_, i) => i), B = 64, eta = 0.1, WD = 5e-3;
+  for (let ep = 0; ep < 25; ep++) {
+    for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    for (let s = 0; s < idx.length; s += B) {
+      const gW = Array.from({ length: H }, () => new Float64Array(D)), gb = new Float64Array(H), gV = Array.from({ length: K }, () => new Float64Array(H)), gC = new Float64Array(K), nb = Math.min(B, idx.length - s);
+      for (let q = s; q < s + nb; q++) {
+        const x = X[idx[q]], h = hid(M, x), z = V.map((v, k) => { let a = C[k]; for (let j = 0; j < H; j++) a += v[j] * h[j]; return a; }), mz = Math.max(...z), e = z.map(a => Math.exp(a - mz)), se = e.reduce((a, b) => a + b, 0);
+        const p = e.map(a => a / se); p[Y[idx[q]]] -= 1; const dh = new Float64Array(H);
+        for (let k = 0; k < K; k++) { gC[k] += p[k]; for (let j = 0; j < H; j++) { gV[k][j] += p[k] * h[j]; dh[j] += p[k] * V[k][j]; } }
+        for (let j = 0; j < H; j++) { const dz = dh[j] * (1 - h[j] * h[j]); gb[j] += dz; const g = gW[j]; for (let i = 0; i < D; i++) g[i] += dz * x[i]; }
+      }
+      for (let j = 0; j < H; j++) { for (let i = 0; i < D; i++) { mW[j][i] = 0.9 * mW[j][i] - eta * (gW[j][i] / nb + WD * M.W[j][i]); M.W[j][i] += mW[j][i]; } mb[j] = 0.9 * mb[j] - eta * gb[j] / nb; M.b[j] += mb[j]; }
+      for (let k = 0; k < K; k++) { for (let j = 0; j < H; j++) { mV[k][j] = 0.9 * mV[k][j] - eta * gV[k][j] / nb; V[k][j] += mV[k][j]; } mC[k] = 0.9 * mC[k] - eta * gC[k] / nb; C[k] += mC[k]; }
+    }
+  }
+  const rt = L.rng(43); let ok = 0, tot = 0;
+  SRC.forEach((sg, k) => { for (let i = 0; i < 60; i++) { const h = hid(M, draw(sg, rt)), z = V.map((v, kk) => v.reduce((a, w, j) => a + w * h[j], C[kk])); if (z.indexOf(Math.max(...z)) === k) ok++; tot++; } });
+  M.srcAcc = ok / tot; return M;
+}
+function train(M, X, Y, epochs, eta, trainBase) {
+  const n = X.length;
+  for (let ep = 0; ep < epochs; ep++) {
+    const gv = new Float64Array(H), gb = new Float64Array(H), gW = trainBase ? Array.from({ length: H }, () => new Float64Array(D)) : null; let gc = 0;
+    for (let i = 0; i < n; i++) {
+      const h = hid(M, X[i]); let z = M.c; for (let j = 0; j < H; j++) z += M.v[j] * h[j]; const d = (L.sigmoid(z) - Y[i]) / n; gc += d;
+      for (let j = 0; j < H; j++) { gv[j] += d * h[j]; if (trainBase) { const dz = d * M.v[j] * (1 - h[j] * h[j]); gb[j] += dz; const g = gW[j], x = X[i]; for (let q = 0; q < D; q++) g[q] += dz * x[q]; } }
+    }
+    for (let j = 0; j < H; j++) { M.v[j] -= eta * (gv[j] + 1e-3 * M.v[j]); if (trainBase) { M.b[j] -= eta * gb[j]; for (let q = 0; q < D; q++) M.W[j][q] -= eta * gW[j][q]; } }
+    M.c -= eta * gc;
+  }
+  return M;
+}
+const clone = (M, head) => ({ W: M.W.map(w => Float64Array.from(w)), b: Float64Array.from(M.b), v: head ? Float64Array.from(head.v) : new Float64Array(H), c: head ? head.c : 0 });
+function sample(task, n, sd, aug) { const r = L.rng(sd), X = [], Y = []; [0, 1].forEach(k => { for (let i = 0; i < n; i++) { X.push(draw(TGT[task][k], r)); Y.push(k); } }); if (aug) { const m = X.length; for (let i = 0; i < m; i++) { X.push(flip(X[i])); Y.push(Y[i]); } } return { X, Y }; }
+const tests = {}; const testSet = task => tests[task] || (tests[task] = sample(task, 200, 999, false));
+const acc = (M, T) => T.X.reduce((a, x, i) => a + ((prob(M, x) >= 0.5 ? 1 : 0) === T.Y[i] ? 1 : 0), 0) / T.X.length;
+function fitAll(task, n, sd, aug) {
+  const Dd = sample(task, n, sd, aug), r = L.rng(sd * 17 + 3);
+  const scratch = train({ W: Array.from({ length: H }, () => Float64Array.from({ length: D }, () => r.n() * 0.2)), b: new Float64Array(H), v: Float64Array.from({ length: H }, () => r.n() * 0.1), c: 0 }, Dd.X, Dd.Y, 800, 0.5, true);
+  const frozen = train(clone(BASE), Dd.X, Dd.Y, 800, 0.5, false);
+  const fine = train(clone(frozen, frozen), Dd.X, Dd.Y, 200, 0.1, true);
+  return { D: Dd, scratch, frozen, fine };
+}
+let seed = 1, R0 = null, A = {}, fview = 'base', gmodel = 'frozen', sweepRes = null;
+function tile(cv, data, mode) {
+  cv.width = S; cv.height = S; const c = cv.getContext('2d'), im = c.createImageData(S, S), C = L.C();
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), red = hex(C.c2), blue = hex(C.c1), bg = hex(C.bg), ink = hex(C.ink);
+  const mx = mode === 'w' ? Math.max(1e-6, ...Array.from(data).map(Math.abs)) : 1;
+  for (let i = 0; i < D; i++) {
+    const v = data[i]; let col;
+    if (mode === 'w') { const a = Math.min(1, Math.abs(v) / mx), t = v >= 0 ? red : blue; col = bg.map((b, k) => b + (t[k] - b) * a); }
+    else { const a = Math.max(0, Math.min(1, v)); col = bg.map((b, k) => b + (ink[k] - b) * a); }
+    im.data.set([...col.map(Math.round), 255], i * 4);
+  }
+  c.putImageData(im, 0, 0);
+}
+function tiles(el, list, mode, marks) {
+  el.innerHTML = list.map((_, i) => `<div class="t"><canvas></canvas>${marks ? `<b style="color:${marks[i][0] ? 'var(--c4)' : 'var(--c2)'}">${marks[i][1]}</b>` : ''}</div>`).join('');
+  el.querySelectorAll('canvas').forEach((cv, i) => tile(cv, list[i], mode));
+}
+function render() {
+  if (!R0) return;
+  const task = $('task').value, nm = TGT[task][2];
+  $('trn').textContent = `(${R0.D.X.length} images${$('aug').checked ? ', half of them flipped copies' : ''})`;
+  const tr = R0.D.X.slice(0, 32); tiles($('train'), tr, 'p', tr.map((_, i) => [1, nm[R0.D.Y[i]]]));
+  const row = (lab, a, col, k) => `<div class="brow k-${k}"><span>${lab}</span><div class="btrack"><i style="width:${100 * a}%;background:${col}"></i><s style="left:50%"></s></div><b>${(100 * a).toFixed(1)}%</b></div>`;
+  $('bars').innerHTML = row('From scratch', A.scratch, 'var(--c2)', 2) + row('Frozen base', A.frozen, 'var(--c3)', 3) + row('Fine-tuned', A.fine, 'var(--c4)', 4);
+  tiles($('filt'), (fview === 'base' ? BASE : R0.scratch).W, 'w');
+  const T = testSet(task), pick = Array.from({ length: 16 }, (_, i) => (i % 2) * 200 + Math.floor(i / 2) * 7);
+  tiles($('gal'), pick.map(i => T.X[i]), 'p', pick.map(i => { const p = prob(R0[gmodel], T.X[i]) >= 0.5 ? 1 : 0; return [p === T.Y[i], (p === T.Y[i] ? '✓' : '✗') + nm[p]]; }));
+  $('base').innerHTML = [['source accuracy', (100 * BASE.srcAcc).toFixed(1) + '%'], ['hidden features', H], ['trainable (frozen)', '25 of 1,609']].map(([a, v]) => `<div class="stat"><small>${a}</small><b style="font-size:18px">${v}</b></div>`).join('');
+  const x = R0.D.X[0], h = hid(R0.frozen, x);
+  $('live').innerHTML = `Training image 1 (a ${nm[R0.D.Y[0]]}): <span class="k-1">h = tanh(Wx + b) = [${Array.from(h.slice(0, 4)).map(v => v.toFixed(2)).join(', ')}, … 24 values]</span> → <span class="k-3">ŷ = σ(vᵀh + c) = ${prob(R0.frozen, x).toFixed(3)}</span> = P(class ${nm[1]}). ` +
+    `<span class="k-2">Test accuracy: scratch ${(100 * A.scratch).toFixed(1)}%, frozen ${(100 * A.frozen).toFixed(1)}%</span>, <span class="k-4">fine-tuned ${(100 * A.fine).toFixed(1)}%</span>.`;
+  if (L.key) L.setKey(L.key); L.redrawAll(); code();
+}
+function run() {
+  const task = $('task').value, n = +$('n').value, aug = $('aug').checked;
+  R0 = fitAll(task, n, seed, aug); const T = testSet(task); A = { scratch: acc(R0.scratch, T), frozen: acc(R0.frozen, T), fine: acc(R0.fine, T) };
+  const best = Object.entries(A).sort((a, b) => b[1] - a[1])[0][0];
+  $('narr').innerHTML = `Trained on ${R0.D.X.length} images. Best this time: <b>${{ scratch: 'from scratch', frozen: 'frozen base', fine: 'fine-tuned' }[best]}</b>. ` +
+    (task === 'eq' ? 'These lines fall between the positions the base learned, so its features fit less well. Watch whether fine-tuning or more data closes the gap.' : n <= 6 ? 'With so few labels, the scratch model has 1,609 weights to set from a handful of noisy images.' : 'With more labels, scratch training starts to catch up.');
+  render();
+}
+L.canvas($('f-sweep'), (c, W, Hh, C) => {
+  const m = L.axes(c, W, Hh, [0, 34], [0.4, 1], C, { xl: 'labelled images per class', yl: 'test accuracy', yt: [.5, .6, .7, .8, .9, 1], l: 48 });
+  if (!sweepRes) { L.text(c, 'Press Run the sweep (about 10 seconds)', m.box.x + m.box.w / 2, m.box.y + m.box.h / 2, C.mute, 'center'); return; }
+  [['scratch', C.c2, 'scratch', 2], ['frozen', C.c3, 'frozen', 3], ['fine', C.ink, 'fine-tuned', 4]].forEach(([k, col, name, key]) => {
+    c.globalAlpha = L.em(key) * .8 + .2; L.line(c, sweepRes.map(r => [m.x(r.n), m.y(r[k])]), col, 2.5); sweepRes.forEach(r => L.dot(c, m.x(r.n), m.y(r[k]), 3.5, col));
+    const f = sweepRes[0]; L.text(c, name, m.x(f.n) + 6, m.y(f[k]) + (k === 'scratch' ? 14 : k === 'fine' ? -8 : 4), col, 'left', '600 12px Inter'); c.globalAlpha = 1; });
+});
+$('sweep').onclick = () => { $('sweep').textContent = 'Running…'; $('sweep').disabled = true;
+  setTimeout(() => { const task = $('task').value, T = testSet(task); sweepRes = [2, 4, 8, 16, 32].map(n => { const o = { n, scratch: 0, frozen: 0, fine: 0 }; for (let s = 1; s <= 3; s++) { const Q = fitAll(task, n, 100 + s, false); o.scratch += acc(Q.scratch, T) / 3; o.frozen += acc(Q.frozen, T) / 3; o.fine += acc(Q.fine, T) / 3; } return o; });
+    $('sweep').textContent = 'Run the sweep'; $('sweep').disabled = false; L.redrawAll(); }, 30); };
+document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { fview = b.dataset.f; document.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-selected', String(x === b))); render(); });
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { gmodel = b.dataset.m; document.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-selected', String(x === b))); render(); });
+const code = L.code($('code'), [
+  { name: 'Keras: ResNet50 transfer', gen: () => ['from tensorflow import keras', 'from tensorflow.keras.applications import ResNet50', 'from tensorflow.keras.applications.resnet50 import preprocess_input', '',
+    'train_ds = keras.utils.image_dataset_from_directory("fruits/train", image_size=(224, 224), batch_size=32)',
+    'val_ds = keras.utils.image_dataset_from_directory("fruits/val", image_size=(224, 224), batch_size=32)', 'num_classes = len(train_ds.class_names)', '',
+    '§1 base = ResNet50(weights="imagenet", include_top=False, input_shape=(224, 224, 3))', '§1 base.trainable = False                       # freeze the pretrained features', '',
+    'inputs = keras.Input(shape=(224, 224, 3))',
+    ...($('aug').checked ? ['x = keras.layers.RandomFlip("horizontal")(inputs)   # augmentation: only if a flip keeps the class', 'x = preprocess_input(x)'] : ['x = preprocess_input(inputs)']),
+    '§1 x = base(x, training=False)', 'x = keras.layers.GlobalAveragePooling2D()(x)',
+    '§3 outputs = keras.layers.Dense(num_classes, activation="softmax")(x)   # new head', 'model = keras.Model(inputs, outputs)', '',
+    '§2 model.compile(optimizer="adam", loss="sparse_categorical_crossentropy", metrics=["accuracy"])', '§3 model.fit(train_ds, validation_data=val_ds, epochs=5)', '',
+    '# optional fine-tuning: unfreeze, then train gently', '§4 base.trainable = True',
+    '§4 model.compile(optimizer=keras.optimizers.Adam(1e-5), loss="sparse_categorical_crossentropy", metrics=["accuracy"])', '§4 model.fit(train_ds, validation_data=val_ds, epochs=3)'] },
+  { name: 'NumPy: train a new head', gen: () => ['import numpy as np', '',
+    '# W (24 x 64) and b (24,) come from the pretrained base: in practice you load them,', '# e.g. W = np.load("base_W.npy"); b = np.load("base_b.npy")', '# X: (n, 64) flattened 8x8 images, y: (n,) labels 0/1', '',
+    '§1 H = np.tanh(X @ W.T + b)                # frozen features, computed once', '§3 v = np.zeros(H.shape[1]); c = 0.0         # new head: 24 weights + 1 bias',
+    'sigmoid = lambda z: 1 / (1 + np.exp(-z))', 'for epoch in range(800):', '§3     p = sigmoid(H @ v + c)', '§2     d = (p - y) / len(y)                    # gradient of the log loss',
+    '§3     v -= 0.5 * (H.T @ d + 1e-3 * v)', '§3     c -= 0.5 * d.sum()', '', 'def predict(X_new):', '§1     return (sigmoid(np.tanh(X_new @ W.T + b) @ v + c) >= 0.5).astype(int)'] }]);
+L.keys($('keys'), [{ k: 1, label: 'Frozen base features' }, { k: 3, label: 'New head (trained)' }, { k: 2, label: 'Loss / scratch model' }, { k: 4, label: 'Fine-tuning' }]);
+$('go').onclick = run; $('newd').onclick = () => { seed++; run(); };
+['task', 'aug'].forEach(id => $(id).addEventListener('change', () => { sweepRes = null; run(); }));
+$('n').addEventListener('input', () => $('nv').textContent = $('n').value); $('n').addEventListener('change', run); $('nv').textContent = $('n').value;
+const Tk = [
+  ['X vs +, 4 images per class. Which model wins? Press New sample a few times.', 'Usually the frozen base (or fine-tuned), often by 10 or more percentage points. It only learns 25 head weights on top of features that already detect diagonal, horizontal and vertical strokes. The scratch model has 1,609 weights to set from 8 noisy images, so it fits the training images but not new ones.'],
+  ['Switch the filter view between "Pretrained base" and "From scratch". What do you see?', 'Many pretrained filters show bars and diagonals, like the edge detectors in the first layer of a real CNN (Week 9). Scratch filters trained on a few images stay close to random noise. Good features need lots of data; transfer learning borrows them.'],
+  ['Run the sweep for X vs +. What happens to the gap as the number of images grows?', 'The frozen and fine-tuned models lead, by about 15 percentage points at 4 images per class; the gap narrows as more images are added. With enough labelled data, training from scratch catches up. Transfer learning matters most for small custom datasets.'],
+  ['Choose = vs ‖ and run the sweep. Does transfer still help?', 'Not with a frozen base: from about 8 images per class it falls behind the scratch model, because the new lines sit between the positions the base learned. Fine-tuning lets the features adapt and recovers most of the gap. Transfer works best when the source task is related, which is why ImageNet models transfer well to everyday photos but often need fine-tuning for, say, medical scans.'],
+  ['Turn on augmentation for X vs +, then for T vs L. Does it help both?', 'For X and +, a left–right flip gives another valid X or +, so the extra copies act as free data. A flipped L is a mirror-image L, a shape the test set never contains, so it adds little. Only augment with changes that keep the image a realistic member of its class.'],
+  ['Check the Keras code against the Week 10 slide "Transfer Learning – Part 2". What had to change?', 'ResNet50(...) returns a functional model, which has no .add() method, so the slide code would fail. The new head is joined with the functional API (or keras.Sequential([base, ...])), and preprocess_input and a pooling layer are needed before the Dense layer.']];
+$('tasks').innerHTML = Tk.map(([q, a], i) => `<li><details class="try"><summary>${i + 1}. ${q}</summary><details class="ans"><summary>Show answer</summary><p>${a}</p></details></details></li>`).join('');
+L.onKey.push(() => { if (R0) { const k = L.key; ['train', 'gal'].forEach(id => $(id).style.opacity = k && k !== 1 ? .3 : 1); } });
+L.onTheme.push(() => render());
+L.slowmo($('slowmo'), { title: 'three models learning side by side',
+  intro: 'Trains the from-scratch model and the frozen-base head together, 50 passes at a time, then fine-tunes the frozen model. Watch the accuracy bars and the scratch filters change.',
+  script: () => {
+    if (!BASE) return [{ say: 'The base network is still pretraining. Try again in a moment.' }];
+    const task = $('task').value, n = +$('n').value, aug = $('aug').checked, Dd = sample(task, n, seed, aug), r = L.rng(seed * 17 + 3), T = testSet(task);
+    let scr, fro, ep = 0, fep = 0;
+    const meas = () => { A = { scratch: acc(R0.scratch, T), frozen: acc(R0.frozen, T), fine: acc(R0.fine, T) }; render(); };
+    const st = [{ say: () => `Start: ${Dd.X.length} training images. The scratch model has random weights; the frozen model has the pretrained base and a new head of zeros, so both start near 50% (guessing).`, run: () => {
+      scr = { W: Array.from({ length: H }, () => Float64Array.from({ length: D }, () => r.n() * 0.2)), b: new Float64Array(H), v: Float64Array.from({ length: H }, () => r.n() * 0.1), c: 0 };
+      fro = clone(BASE); R0 = { D: Dd, scratch: scr, frozen: fro, fine: clone(fro, fro) }; fview = 'scratch'; document.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-selected', String(x.dataset.f === 'scratch'))); meas(); }, ms: 3000 }];
+    for (let f = 0; f < 16; f++) st.push({ say: () => `${ep} passes: <span class="k-2">scratch ${(100 * A.scratch).toFixed(1)}%</span>, <span class="k-3">frozen base ${(100 * A.frozen).toFixed(1)}%</span>. ${ep < 200 ? 'The frozen model only has to learn 25 head weights, so it improves faster.' : 'The scratch filters (left) change, but with so few images they stay noisy.'}`,
+      run: () => { train(scr, Dd.X, Dd.Y, 50, 0.5, true); train(fro, Dd.X, Dd.Y, 50, 0.5, false); ep += 50; R0.fine = clone(fro, fro); meas(); }, ms: 1300 });
+    for (let f = 0; f < 4; f++) st.push({ say: () => `<span class="k-4">Fine-tuning</span>, ${fep} passes: all layers of the frozen model now move, with a small learning rate (0.1). Fine-tuned: ${(100 * A.fine).toFixed(1)}%.`,
+      run: () => { train(R0.fine, Dd.X, Dd.Y, 50, 0.1, true); fep += 50; meas(); }, ms: 1700 });
+    st.push({ say: () => `Final test accuracy: scratch ${(100 * A.scratch).toFixed(1)}%, frozen base ${(100 * A.frozen).toFixed(1)}%, fine-tuned ${(100 * A.fine).toFixed(1)}%. The same as pressing "Train all three" with these settings.`, ms: 3200 });
+    return st;
+  }, reset: () => run() });
+setTimeout(() => { BASE = pretrain(); run(); }, 30);
+}</script>
+</body></html>

@@ -1,0 +1,539 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono&family=Spectral:wght@500&display=swap" rel="stylesheet"><style>/*
+VOICE: a calm lab notebook for first-year students; clear, exact, unhurried.
+IDEA: a printed lab sheet where picture, formula and code sit side by side and share ink colours.
+PICTURE: one large live canvas per topic, with small supporting plots under it.
+COLOUR and TYPE: white paper, near-black ink, ultramarine (fit/data), red (loss), gold (tuned value); Spectral titles, Inter body, JetBrains Mono code.
+LAYOUT: topic bar, finding as title, See it / Write it / Code it / Try this bands, one column on phones.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d0e18);--panel:light-dark(#f5f6f9,#161828);--line:light-dark(#dfe2ea,#2a2d45);
+--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5d6170,#a3a6bb);
+--c1:light-dark(#1d2bd8,#7d89ff);--c2:light-dark(#c8202f,#ff6b78);--c3:light-dark(#b07c00,#f2c14e);--c4:light-dark(#14110f,#ecebf2);
+--ca:light-dark(#0f8b8d,#3fd0c9);--cb:light-dark(#e0741c,#ff9d4d);--cc:light-dark(#7b3fbf,#c39bff);
+--code:light-dark(#f3f4f8,#12142a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--c1)}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.6vw,48px)}h2{font-size:28px;margin-bottom:10px}h3{font-size:19px;margin-bottom:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.band{padding:clamp(22px,3.4vw,48px) 0;border-top:1px solid var(--line)}
+.topics{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.topics .scroll{display:flex;gap:4px;padding:8px max(4vw,16px);max-width:1240px;margin:0 auto}
+.topics a,.topics span{flex:none;font-size:13px;padding:6px 10px;border-radius:999px;text-decoration:none;color:var(--ink);border:1px solid transparent;white-space:nowrap}
+.topics a:hover{border-color:var(--line)}
+.topics a.cur{background:var(--ink);color:var(--bg)}
+.topics span{color:var(--mute);opacity:.6}
+.scroll{overflow-x:auto}
+header.hero{padding-top:clamp(22px,4vw,48px);padding-bottom:18px}
+.wk{font-size:14px;color:var(--mute);margin-bottom:8px}
+.lede{font-size:18px;color:var(--mute);max-width:68ch;margin:12px 0 0}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.fig{position:relative;min-height:340px;border-radius:10px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.fig.sm{min-height:220px}.fig.xs{min-height:170px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.cap{font-size:13px;color:var(--mute);margin:6px 2px 0}
+.ctl{display:grid;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.sl{display:block;font-size:14px}label.sl input,label.sl select{display:block;width:100%;margin-top:2px}
+label.sl b{font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:var(--c3)}
+button,select,.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+input[type=text],textarea{font:inherit;font-size:16px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat small{display:block;font-size:13px;color:var(--mute)}
+.stat b{font-size:22px;font-variant-numeric:tabular-nums;font-weight:600}
+.keys{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.key{display:inline-flex;align-items:center;gap:8px}
+.key i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.k-1{color:var(--c1)}.k-2{color:var(--c2)}.k-3{color:var(--c3)}.k-4{color:var(--c4)}
+.eq{font-size:17px;overflow-x:auto;padding:6px 0}
+.eqs{display:grid;gap:12px}
+.live{font-variant-numeric:tabular-nums;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:15px;overflow-wrap:anywhere}
+.dim{opacity:.18;transition:opacity .15s}
+.hot{opacity:1}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+pre.code{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px 0;margin:0;font:13.5px/1.55 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto}
+pre.code span{display:block;padding:0 14px 0 12px;border-left:4px solid transparent;white-space:pre}
+pre.code span.k-1{border-left-color:var(--c1);color:inherit}pre.code span.k-2{border-left-color:var(--c2);color:inherit}
+pre.code span.k-3{border-left-color:var(--c3);color:inherit}pre.code span.k-4{border-left-color:var(--c4);color:inherit}
+pre.code .cm{color:var(--mute)}
+.codehead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+details.try{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
+details.try summary{cursor:pointer;font-weight:600;min-height:28px}
+details.try summary::marker{color:var(--c3)}
+details.try .ans{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+details.try .ans summary{font-weight:500;color:var(--c1)}
+ol.tasks{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.note{font-size:13px;color:var(--mute)}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.narr{background:var(--bg);border-left:4px solid var(--c3);padding:8px 12px;border-radius:0 10px 10px 0;min-height:48px}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--mute);font-size:14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+td.n,th.n{text-align:right}
+@media(max-width:600px){h2{font-size:24px}.lede{font-size:16px}table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.topics{display:flex;align-items:center}
+.topics .scroll{flex:1}
+.thm{flex:none;margin-right:max(4vw,16px);font-size:13px;min-height:36px;padding:4px 12px;border-radius:999px;white-space:nowrap}
+.tip{position:fixed;z-index:100;max-width:min(280px,90vw);background:var(--ink);color:var(--bg);font:13px/1.4 Inter,system-ui,sans-serif;padding:7px 10px;border-radius:8px;pointer-events:none;opacity:0;transition:opacity .12s;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.tip.on{opacity:1}
+
+.slowmo{margin:0 0 16px;border-color:var(--c3)}
+.smhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.bar.sm{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:10px 0 8px}.bar.sm i{display:block;width:0;height:100%;background:var(--c3);transition:width .2s}
+.smsay{font-size:15px}
+.smcode{margin-top:10px}
+pre.code span.hl{background:light-dark(#fff3c4,#3d3214);border-left-color:var(--c3);font-weight:600}
+</style><title>Week 5 · Linear Regression Lab</title></head><body>
+<nav id="topics"></nav>
+<main>
+<header class="hero wrap">
+  <div class="wk">BAI1013 · Week 5 · Supervised learning</div>
+  <h1>Linear regression: the best line is the one with the smallest squared misses</h1>
+  <p class="lede">Move the slope and intercept by hand, watch every red miss and the mean squared error change, then let least squares or gradient descent find the bottom of the error bowl.</p>
+</header>
+
+<section class="band"><div class="wrap">
+  <h2>See it</h2>
+  <div class="grid">
+    <div>
+      <div class="fig" id="f-main"></div>
+      <p class="cap">Filled dots: training data. Hollow dots: test data (20% held back). Blue: the model's line ŷ. Red: residuals y − ŷ.</p>
+    </div>
+    <div class="card ctl">
+      <label class="sl">Dataset
+        <select id="ds"><option value="sim">Study hours vs exam score (simulated, 30 students)</option><option value="slide">Slide example: 3 students</option><option value="out">Simulated, with one outlier</option></select></label>
+      <label class="sl">Intercept w₀ = <b id="w0v"></b><input type="range" id="w0" min="0" max="100" step="0.5" value="50"></label>
+      <label class="sl">Slope w₁ = <b id="w1v"></b><input type="range" id="w1" min="-5" max="20" step="0.1" value="3.5"></label>
+      <div class="row"><button class="pri" id="fit">Fit by least squares</button><button id="newd">New data</button></div>
+      <div class="row"><label class="row" style="gap:6px"><input type="checkbox" id="sq"> Show squared errors</label>
+        <label class="row" style="gap:6px">Score on <select id="on"><option value="train">training set</option><option value="test">test set</option></select></label></div>
+      <div class="stats" id="stats"></div>
+    </div>
+  </div>
+  <div id="slowmo"></div>
+  <div class="grid3" style="margin-top:16px">
+    <div><div class="fig sm" id="f-loss"></div><p class="cap">MSE as the slope w₁ changes (intercept held at its current value). The gold dot is you.</p></div>
+    <div><div class="fig sm" id="f-res"></div><p class="cap">Residual plot: residual y − ŷ against ŷ. A good fit scatters evenly around 0.</p></div>
+    <div class="card">
+      <h3>Gradient descent, one step at a time</h3>
+      <label class="sl">Learning rate η = <b id="lrv"></b><input type="range" id="lr" min="-4" max="-1" step="0.1" value="-2"></label>
+      <div class="row"><button id="step">Next step</button><button id="run">Run 200 steps</button></div>
+      <div class="narr note" id="narr" style="margin-top:8px">Press Next step to move w₀ and w₁ a little way downhill.</div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Write it</h2>
+  <div id="keys"></div>
+  <div class="eqs card">
+    <div class="eq">\( \class{k-1}{\hat y_i} = \class{k-3}{w_0} + \class{k-3}{w_1}\, x_i \qquad (\text{same as } y = mx + b,\ m=w_1,\ b=w_0)\)</div>
+    <div class="eq">\( \class{k-4}{\text{MSE}} = \frac{1}{n}\sum_{i=1}^{n} \big(\class{k-2}{y_i - \hat y_i}\big)^2 \qquad \text{MAE} = \frac{1}{n}\sum |\class{k-2}{y_i-\hat y_i}| \qquad \text{RMSE}=\sqrt{\class{k-4}{\text{MSE}}}\)</div>
+    <div class="eq">\( R^2 = 1 - \frac{SS_{\text{res}}}{SS_{\text{tot}}} = 1 - \frac{\sum(\class{k-2}{y_i-\hat y_i})^2}{\sum (y_i-\bar y)^2}\)</div>
+    <div class="eq">\( \class{k-3}{w_0} \leftarrow \class{k-3}{w_0} - \eta\,\frac{-2}{n}\sum(\class{k-2}{y_i-\hat y_i}) \qquad \class{k-3}{w_1} \leftarrow \class{k-3}{w_1} - \eta\,\frac{-2}{n}\sum x_i(\class{k-2}{y_i-\hat y_i})\)</div>
+    <div class="live" id="live"></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Code it</h2>
+  <p class="note">The code uses the data and the w₀, w₁ on screen right now. Paste it into Jupyter to reproduce the numbers above.</p>
+  <div id="code"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Try this</h2>
+  <ol class="tasks" id="tasks"></ol>
+</div></section>
+</main>
+<footer id="foot"></footer>
+<script>// Shared core for BAI1013 interactive labs. Inlined into every page by build.py.
+window.L = (() => {
+  const TOPICS = [
+    ['index.html', 'Home'],
+    ['week01.html', '1 · What is AI'], ['week02.html', '2 · Python & NumPy'], ['week03a.html', '3a · Files'], ['week03b.html', '3b · APIs'],
+    ['week04.html', '4 · AI, ML, DL & ANNs'], ['week05.html', '5 · Linear Regression'], ['week06.html', '6 · Classification'],
+    ['week07.html', '7 · Clustering'], ['week08a.html', '8a · NLP'], ['week08b.html', '8b · Chatbots'], ['week09.html', '9 · CNNs'],
+    ['week10.html', '10 · Transfer Learning']];
+  const L = { TOPICS, key: 0, onKey: [], onTheme: [], TIPS: {} };
+
+  L.nav = (cur) => {
+    const n = document.getElementById('topics'); if (!n) return;
+    n.className = 'topics';
+    n.innerHTML = '<div class="scroll">' + TOPICS.map(([h, t]) =>
+      `<a href="${h}"${h === cur ? ' class="cur" aria-current="page"' : ''}>${t}</a>`).join('') + '</div>';
+    const c = n.querySelector('.cur'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' });
+    // theme switch: Auto -> Light -> Dark, remembered in this browser
+    const root = document.documentElement, viewer = root.dataset.theme || '';
+    const names = { auto: 'Theme: Auto', light: 'Theme: Light', dark: 'Theme: Dark' };
+    const apply = (m) => { if (m === 'auto') { if (viewer) root.dataset.theme = viewer; else delete root.dataset.theme; } else root.dataset.theme = m; btn.textContent = names[m]; btn.dataset.mode = m; L.onTheme.forEach(f => f()); };
+    const btn = document.createElement('button'); btn.className = 'thm'; btn.id = 'theme-btn'; n.appendChild(btn);
+    let mode = 'auto'; try { mode = localStorage.getItem('bai1013-theme') || 'auto'; } catch (e) { }
+    apply(mode);
+    btn.addEventListener('click', () => { const nx = { auto: 'light', light: 'dark', dark: 'auto' }[btn.dataset.mode]; try { localStorage.setItem('bai1013-theme', nx); } catch (e) { } apply(nx); });
+    const f = document.getElementById('foot');
+    if (f) f.innerHTML = '<div class="wrap">Dr. Wan Siti Halimatul Munirah Wan Ahmad · BAI1013 Introduction to Artificial Intelligence · ' +
+      'Department of Data Science and Artificial Intelligence, School of Computing and Artificial Intelligence, Sunway University</div>';
+  };
+
+  // seeded RNG
+  L.rng = (seed) => {
+    let a = seed >>> 0;
+    const r = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    r.n = () => { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    return r;
+  };
+  L.fmt = (x, d = 2) => (Math.abs(x) < 1e-12 ? 0 : x).toFixed(d);
+  L.esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let probe = null;
+  L.col = (v) => { // resolve a CSS variable (may use light-dark()) to an rgb() string
+    if (!probe) { probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe); }
+    probe.style.color = ''; probe.style.color = `var(${v})`; return getComputedStyle(probe).color || '#888';
+  };
+  L.C = () => ({ c1: L.col('--c1'), c2: L.col('--c2'), c3: L.col('--c3'), c4: L.col('--c4'), ca: L.col('--ca'), cb: L.col('--cb'), cc: L.col('--cc'),
+    ink: L.col('--ink'), mute: L.col('--mute'), line: L.col('--line'), bg: L.col('--bg'), panel: L.col('--panel') });
+  L.alpha = (c, a) => { // works for #rrggbb
+    if (c[0] !== '#' || c.length < 7) return c; const n = parseInt(c.slice(1, 7), 16);
+    return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+  };
+  const toHex = (s) => { const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/); if (!m) return s; return '#' + [m[1], m[2], m[3]].map(x => (+x).toString(16).padStart(2, '0')).join(''); };
+  const _col = L.col; L.col = (v) => toHex(_col(v));
+
+  // canvas with DPR + resize
+  const canvases = [];
+  L.canvas = (fig, draw) => {
+    const cv = document.createElement('canvas'); fig.appendChild(cv);
+    const o = { cv, ctx: cv.getContext('2d'), W: 0, H: 0 };
+    o.redraw = () => {
+      const r = fig.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+      if (!r.width) return;
+      o.W = r.width; o.H = r.height; cv.width = Math.round(o.W * d); cv.height = Math.round(o.H * d);
+      o.ctx.setTransform(d, 0, 0, d, 0, 0); o.ctx.clearRect(0, 0, o.W, o.H);
+      try { draw(o.ctx, o.W, o.H, L.C()); } catch (e) { console.error(e); }
+    };
+    const ro = new ResizeObserver(() => o.redraw()); ro.observe(fig);
+    o.pos = (ev) => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+    canvases.push(o); return o;
+  };
+  L.redrawAll = () => canvases.forEach(c => c.redraw());
+  new MutationObserver(() => L.redrawAll()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => L.redrawAll());
+
+  // axes: returns mapping {x(),y(),ix(),iy(),box}
+  L.axes = (ctx, W, H, xr, yr, C, o = {}) => {
+    const p = { l: o.l ?? 46, r: o.r ?? 12, t: o.t ?? 12, b: o.b ?? 34 };
+    const bx = { x: p.l, y: p.t, w: W - p.l - p.r, h: H - p.t - p.b };
+    const X = v => bx.x + (v - xr[0]) / (xr[1] - xr[0]) * bx.w;
+    const Y = v => bx.y + bx.h - (v - yr[0]) / (yr[1] - yr[0]) * bx.h;
+    const m = { x: X, y: Y, ix: px => xr[0] + (px - bx.x) / bx.w * (xr[1] - xr[0]), iy: py => yr[0] + (bx.y + bx.h - py) / bx.h * (yr[1] - yr[0]), box: bx };
+    if (o.none) return m;
+    ctx.save(); ctx.strokeStyle = C.line; ctx.fillStyle = C.mute; ctx.lineWidth = 1; ctx.font = '12px Inter,sans-serif';
+    const ticks = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const s = [1, 2, 5, 10].map(k => k * st).find(k => (b - a) / k <= n) || st * 10; const out = []; for (let v = Math.ceil(a / s) * s; v <= b + 1e-9; v += s) out.push(+v.toFixed(10)); return out; };
+    const nx = W < 420 ? 4 : 7, ny = H < 220 ? 3 : 5;
+    ctx.textAlign = 'center';
+    for (const v of (o.xt || ticks(xr[0], xr[1], nx))) { const x = X(v); ctx.globalAlpha = .6; ctx.beginPath(); ctx.moveTo(x, bx.y); ctx.lineTo(x, bx.y + bx.h); ctx.stroke(); ctx.globalAlpha = 1; ctx.fillText(o.xf ? o.xf(v) : +v.toFixed(4), x, bx.y + bx.h + 15); }
+    ctx.textAlign = 'right';
+    for (const v of (o.yt || ticks(yr[0], yr[1], ny))) { const y = Y(v); ctx.globalAlpha = .6; ctx.beginPath(); ctx.moveTo(bx.x, y); ctx.lineTo(bx.x + bx.w, y); ctx.stroke(); ctx.globalAlpha = 1; ctx.fillText(o.yf ? o.yf(v) : +v.toFixed(4), bx.x - 6, y + 4); }
+    ctx.strokeStyle = C.mute; ctx.strokeRect(bx.x, bx.y, bx.w, bx.h);
+    ctx.fillStyle = C.ink; ctx.font = '13px Inter,sans-serif';
+    if (o.xl) { ctx.textAlign = 'center'; ctx.fillText(o.xl, bx.x + bx.w / 2, H - 4); }
+    if (o.yl) { ctx.save(); ctx.translate(12, bx.y + bx.h / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText(o.yl, 0, 0); ctx.restore(); }
+    ctx.restore(); return m;
+  };
+  L.dot = (ctx, x, y, r, fill, stroke) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); } };
+  L.line = (ctx, pts, col, w = 2, dash) => { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; if (dash) ctx.setLineDash(dash); ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.restore(); };
+  L.text = (ctx, s, x, y, col, al = 'left', f = '13px Inter,sans-serif') => { ctx.save(); ctx.fillStyle = col; ctx.font = f; ctx.textAlign = al; ctx.fillText(s, x, y); ctx.restore(); };
+  // emphasis for canvas: 1 if no key or key matches, else faded
+  L.em = (k) => (!L.key || L.key === k) ? 1 : 0.2;
+
+  // key buttons: [{k, label}]
+  L.keys = (el, keys) => {
+    el.className = 'keys';
+    el.innerHTML = keys.map(o => `<button class="key" data-k="${o.k}" aria-pressed="false"><i style="background:var(--c${o.k})"></i>${o.label}</button>`).join('') +
+      '<span class="note" style="align-self:center">Hover or tap a key to light up the matching equation, code and picture.</span>';
+    const set = (k) => {
+      L.key = k;
+      el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.k === k)));
+      document.querySelectorAll('main .k-1, main .k-2, main .k-3, main .k-4').forEach(n => {
+        if (n.closest('.keys')) return;
+        const on = !k || n.classList.contains('k-' + k);
+        n.classList.toggle('dim', !on);
+      });
+      L.redrawAll(); L.onKey.forEach(f => f(k));
+    };
+    let sticky = 0;
+    el.querySelectorAll('button').forEach(b => {
+      const k = +b.dataset.k;
+      b.addEventListener('mouseenter', () => { if (!sticky) set(k); });
+      b.addEventListener('mouseleave', () => { if (!sticky) set(0); });
+      b.addEventListener('click', () => { sticky = sticky === k ? 0 : k; set(sticky); });
+    });
+    L.setKey = set;
+  };
+
+  // code tabs: tabs = [{name, gen}] ; gen() returns array of lines; a line starting "§N " is tagged with key N
+  L.code = (el, tabs) => {
+    let cur = 0;
+    el.innerHTML = `<div class="codehead"><div class="tabs" role="tablist">${tabs.map((t, i) => `<button role="tab" aria-selected="${i === 0}" data-i="${i}">${t.name}</button>`).join('')}</div>
+      <button class="copy">Copy this tab</button></div><pre class="code"></pre><p class="note copied" aria-live="polite"></p>`;
+    const pre = el.querySelector('pre'), msg = el.querySelector('.copied');
+    let plain = '';
+    const render = () => {
+      const lines = tabs[cur].gen();
+      plain = lines.map(s => s.replace(/^§\d /, '')).join('\n');
+      pre.innerHTML = lines.map(s => {
+        const m = s.match(/^§(\d) /); const k = m ? m[1] : 0; const t = m ? s.slice(3) : s;
+        let h = L.esc(t); const ci = t.indexOf('#');
+        if (ci >= 0 && !/['"][^'"]*#/.test(t.slice(0, ci + 1))) h = L.esc(t.slice(0, ci)) + '<i class="cm" style="font-style:normal">' + L.esc(t.slice(ci)) + '</i>';
+        return `<span${k ? ` class="k-${k}${L.key && +k !== L.key ? ' dim' : ''}"` : ''}>${h || ' '}</span>`;
+      }).join('');
+    };
+    el.querySelectorAll('[role=tab]').forEach(b => b.addEventListener('click', () => {
+      cur = +b.dataset.i; el.querySelectorAll('[role=tab]').forEach(x => x.setAttribute('aria-selected', String(x === b))); render();
+    }));
+    el.querySelector('.copy').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(plain); msg.textContent = 'Copied.'; }
+      catch (e) { msg.textContent = 'Copy was blocked here. Select the code and copy it by hand.'; }
+      setTimeout(() => msg.textContent = '', 2500);
+    });
+    render(); return render;
+  };
+
+  // simple slider binding: returns getter
+  L.slider = (id, fmt, on) => {
+    const s = document.getElementById(id), o = document.getElementById(id + 'v');
+    const up = () => { if (o) o.textContent = fmt ? fmt(+s.value) : s.value; on && on(+s.value); };
+    s.addEventListener('input', up); if (o) o.textContent = fmt ? fmt(+s.value) : s.value;
+    return () => +s.value;
+  };
+  L.sigmoid = z => 1 / (1 + Math.exp(-z));
+
+  // slow-motion player. script() returns [{say: string, run: fn, ms?: number}]; it is built fresh on Restart / first Play.
+  L.slowmo = (el, o) => {
+    el.className = 'card slowmo';
+    // place the player at the top of its section, straight under the section heading
+    const h2 = el.closest('.wrap') && el.closest('.wrap').querySelector(':scope > h2'); if (h2) h2.after(el);
+    el.innerHTML = `<div class="smhead"><h3>Slow motion: ${o.title}</h3><span class="note sc"></span></div>
+      <p class="note" style="margin:2px 0 8px">${o.intro}</p>
+      <div class="row"><button class="pri smplay" data-tip="Play the process step by step with narration. Press again to pause.">▶ Play</button>
+      <button class="smnext" data-tip="Do just the next step, then stop, so you can explain it.">Next step</button>
+      <button class="smreset" data-tip="Go back to the start of the slow-motion sequence, using the current settings.">Restart</button>
+      <label class="row" style="gap:6px;font-size:14px">Speed <select class="smspd" aria-label="Slow-motion speed"><option value="2">0.5×</option><option value="1" selected>1×</option><option value="0.5">2×</option></select></label></div>
+      <div class="bar sm"><i></i></div><div class="narr smsay" aria-live="polite">Press Play to start.</div><pre class="code smcode" hidden></pre>`;
+    const q = s => el.querySelector(s); let steps = null, i = 0, timer = null;
+    const stop = () => { clearTimeout(timer); timer = null; q('.smplay').textContent = '▶ Play'; };
+    const fresh = () => { steps = o.script(); i = 0; };
+    const show = () => { q('.sc').textContent = steps ? `Step ${Math.min(i, steps.length)} of ${steps.length}` : ''; q('.bar i').style.width = steps ? (100 * i / steps.length) + '%' : '0'; };
+    const one = () => {
+      if (!steps || i >= steps.length) fresh();
+      const s = steps[i++]; try { s.run && s.run(); } catch (e) { console.error(e); }
+      q('.smsay').innerHTML = typeof s.say === 'function' ? s.say() : s.say; show();
+      // optional code for this step: lines starting with "» " are the new / important lines
+      const cl = typeof s.code === 'function' ? s.code() : s.code, pc = q('.smcode');
+      if (cl) { pc.hidden = false; pc.innerHTML = cl.map(l => { const hl = l.startsWith('» '), x = hl ? l.slice(2) : l, ci = x.indexOf('#'); const h = ci >= 0 ? L.esc(x.slice(0, ci)) + '<i class="cm" style="font-style:normal">' + L.esc(x.slice(ci)) + '</i>' : L.esc(x); return `<span class="${hl ? 'hl' : ''}">${h || ' '}</span>`; }).join(''); }
+      else if (o.keepCode !== true) pc.hidden = true;
+      return s;
+    };
+    const loop = () => { const s = one(); if (i >= steps.length) { stop(); q('.smplay').textContent = '▶ Play again'; return; } timer = setTimeout(loop, (s.ms || 1400) * +q('.smspd').value); };
+    q('.smplay').onclick = () => { if (timer) { stop(); return; } if (!steps || i >= steps.length) fresh(); q('.smplay').textContent = '❚❚ Pause'; loop(); };
+    q('.smnext').onclick = () => { stop(); one(); };
+    q('.smreset').onclick = () => { stop(); fresh(); o.reset && o.reset(); q('.smsay').textContent = 'Back at the start. Press Play or Next step.'; q('.smcode').hidden = true; show(); };
+    L.smStop = stop;
+  };
+
+  // hover tips for every button: data-tip, then L.TIPS['#id'], then L.TIPS[visible text], then built-in tips
+  const tipFor = (b) => {
+    if (b.dataset.tip) return b.dataset.tip;
+    const txt = b.textContent.trim();
+    if (b.id && L.TIPS['#' + b.id]) return typeof L.TIPS['#' + b.id] === 'function' ? L.TIPS['#' + b.id](b) : L.TIPS['#' + b.id];
+    if (L.TIPS[txt]) return L.TIPS[txt];
+    if (b.id === 'theme-btn') return 'Switch the colour theme: Auto (follows your device), Light or Dark. Your choice is remembered on this device.';
+    if (b.classList.contains('key')) return `Highlight "${txt}" in the equations, the code and the picture together. Click to keep it on; click again to turn it off.`;
+    if (b.classList.contains('copy')) return 'Copy the code in this tab, with the current settings, so you can paste it into Jupyter or Colab.';
+    if (b.getAttribute('role') === 'tab' && b.closest('#code')) return `Show the code written with ${txt}. It updates whenever you change a control.`;
+    return '';
+  };
+  let tipEl = null, tipT = null;
+  const showTip = (b) => {
+    const s = tipFor(b); if (!s) return;
+    if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'tip'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl); }
+    tipEl.textContent = s; tipEl.classList.add('on');
+    const r = b.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    let x = r.left + r.width / 2 - w / 2; x = Math.max(8, Math.min(innerWidth - w - 8, x));
+    let y = r.top - h - 8; if (y < 8) y = r.bottom + 8;
+    tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
+  };
+  const hideTip = () => { if (tipEl) tipEl.classList.remove('on'); clearTimeout(tipT); };
+  document.addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('button'); if (b && e.pointerType === 'mouse') showTip(b); });
+  document.addEventListener('pointerout', e => { const b = e.target.closest && e.target.closest('button'); if (b && e.pointerType === 'mouse' && !b.contains(e.relatedTarget)) hideTip(); });
+  document.addEventListener('focusin', e => { const b = e.target.closest && e.target.closest('button'); if (b && b.matches(':focus-visible')) showTip(b); });
+  document.addEventListener('focusout', hideTip);
+  document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('button'); if (b && e.pointerType !== 'mouse') { clearTimeout(tipT); tipT = setTimeout(() => { showTip(b); tipT = setTimeout(hideTip, 2600); }, 350); } });
+  document.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse' && tipEl && !tipEl.classList.contains('on')) clearTimeout(tipT); });
+  addEventListener('scroll', hideTip, { passive: true });
+  return L;
+})();
+window.MathJax = { tex: { inlineMath: [['\\(', '\\)']] }, svg: { fontCache: 'global', scale: 1.02 }, startup: { typeset: true } };
+</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<script>{
+L.nav('week05.html');
+Object.assign(L.TIPS, {"#fit": "Jump straight to the line with the smallest training MSE, calculated exactly (ordinary least squares).", "#newd": "Generate a new random class of 30 students and a new train/test split.", "#step": "Take one gradient-descent step: move w₀ and w₁ a little way downhill on the MSE, using the learning rate η.", "#run": "Take 200 gradient-descent steps in a row and show where w₀ and w₁ end up."});
+const $ = id => document.getElementById(id);
+let seed = 7, D = null, w0 = 50, w1 = 3.5;
+function make() {
+  const t = $('ds').value;
+  if (t === 'slide') { D = { x: [2, 4, 6], y: [70, 85, 95], test: [false, false, false] }; return; }
+  const r = L.rng(seed), x = [], y = [], test = [];
+  for (let i = 0; i < 30; i++) { const h = +(0.5 + r() * 9).toFixed(1); x.push(h); y.push(+Math.min(100, 45 + 5.5 * h + 5 * r.n()).toFixed(1)); }
+  if (t === 'out') { x.push(2.0); y.push(98); }
+  const r2 = L.rng(seed + 99); const idx = x.map((_, i) => i).sort(() => r2() - .5);
+  const nt = Math.round(x.length * 0.2); idx.slice(0, nt).forEach(i => test[i] = true);
+  for (let i = 0; i < x.length; i++) test[i] = !!test[i];
+  D = { x, y, test };
+}
+make();
+const set = (o) => (o === 'test' && D.test.some(Boolean)) ? D.x.map((_, i) => i).filter(i => D.test[i]) : D.x.map((_, i) => i).filter(i => !D.test[i]);
+function metrics(ids, a = w0, b = w1) {
+  const n = ids.length; let ss = 0, sa = 0, my = 0;
+  ids.forEach(i => my += D.y[i]); my /= n; let st = 0;
+  ids.forEach(i => { const e = D.y[i] - (a + b * D.x[i]); ss += e * e; sa += Math.abs(e); st += (D.y[i] - my) ** 2; });
+  return { n, mse: ss / n, mae: sa / n, rmse: Math.sqrt(ss / n), r2: st > 0 ? 1 - ss / st : NaN, ss, st };
+}
+function ols() {
+  const ids = set('train'), n = ids.length; let mx = 0, my = 0; ids.forEach(i => { mx += D.x[i]; my += D.y[i]; }); mx /= n; my /= n;
+  let sxy = 0, sxx = 0; ids.forEach(i => { sxy += (D.x[i] - mx) * (D.y[i] - my); sxx += (D.x[i] - mx) ** 2; });
+  const b = sxy / sxx; return [my - b * mx, b];
+}
+const XR = [0, 10], YR = [20, 110];
+const main = L.canvas($('f-main'), (c, W, H, C) => {
+  const m = L.axes(c, W, H, XR, YR, C, { xl: 'Hours studied (x)', yl: 'Exam score (y)' });
+  const showSq = $('sq').checked, on = $('on').value;
+  D.x.forEach((x, i) => {
+    const yh = w0 + w1 * x, act = (on === 'test') === D.test[i];
+    if (showSq && act) { const s = Math.abs(m.y(D.y[i]) - m.y(yh)); c.fillStyle = L.alpha(C.c2, .10 * L.em(2) + .02); c.fillRect(m.x(x), Math.min(m.y(D.y[i]), m.y(yh)), s, s); }
+    c.globalAlpha = (act ? 1 : .35) * L.em(2); L.line(c, [[m.x(x), m.y(D.y[i])], [m.x(x), m.y(yh)]], C.c2, 2); c.globalAlpha = 1;
+  });
+  c.save(); c.beginPath(); c.rect(m.box.x, m.box.y, m.box.w, m.box.h); c.clip();
+  c.globalAlpha = L.em(1); L.line(c, [[m.x(0), m.y(w0)], [m.x(10), m.y(w0 + 10 * w1)]], C.c1, 3); c.restore(); c.globalAlpha = 1;
+  D.x.forEach((x, i) => D.test[i] ? L.dot(c, m.x(x), m.y(D.y[i]), 4.5, C.bg, C.ink) : L.dot(c, m.x(x), m.y(D.y[i]), 4.5, C.ink));
+  c.globalAlpha = L.em(3); L.dot(c, m.x(0), m.y(w0), 6, C.c3); L.text(c, 'w₀', m.x(0) + 9, m.y(w0) - 6, C.c3, 'left', '600 13px Inter'); c.globalAlpha = 1;
+});
+const loss = L.canvas($('f-loss'), (c, W, H, C) => {
+  const ids = set($('on').value), pts = []; let mx = 0;
+  for (let b = -5; b <= 20.01; b += 0.25) { const v = metrics(ids, w0, b).mse; pts.push([b, v]); mx = Math.max(mx, v); }
+  const lo = Math.min(...pts.map(p => p[1]));
+  const ymax = Math.min(mx, Math.max(lo * 6, metrics(ids).mse * 1.4, 50));
+  const m = L.axes(c, W, H, [-5, 20], [0, ymax], C, { xl: 'slope w₁', yl: 'MSE', l: 52 });
+  c.save(); c.beginPath(); c.rect(m.box.x, m.box.y, m.box.w, m.box.h); c.clip();
+  c.globalAlpha = L.em(4); L.line(c, pts.map(([b, v]) => [m.x(b), m.y(v)]), C.ink, 2); c.globalAlpha = 1;
+  const cur = metrics(ids).mse; c.globalAlpha = L.em(3); L.dot(c, m.x(w1), m.y(Math.min(cur, ymax)), 6, C.c3, C.ink); c.restore();
+});
+const res = L.canvas($('f-res'), (c, W, H, C) => {
+  const ids = set($('on').value); const r = ids.map(i => [w0 + w1 * D.x[i], D.y[i] - w0 - w1 * D.x[i]]);
+  const R = Math.max(10, ...r.map(p => Math.abs(p[1]))) * 1.1;
+  const m = L.axes(c, W, H, [Math.min(...r.map(p => p[0])) - 3, Math.max(...r.map(p => p[0])) + 3], [-R, R], C, { xl: 'predicted ŷ', yl: 'y − ŷ', l: 46 });
+  L.line(c, [[m.box.x, m.y(0)], [m.box.x + m.box.w, m.y(0)]], C.c1, 2);
+  c.globalAlpha = L.em(2); r.forEach(([a, b]) => L.dot(c, m.x(a), m.y(b), 4, C.c2)); c.globalAlpha = 1;
+});
+const genNp = () => {
+  const ids = set('train');
+  return ['import numpy as np', '',
+    '# training data (the filled dots on the page)',
+    'x = np.array([' + ids.map(i => D.x[i]).join(', ') + '])',
+    'y = np.array([' + ids.map(i => D.y[i]).join(', ') + '])', '',
+    `§3 w0, w1 = ${L.fmt(w0, 2)}, ${L.fmt(w1, 2)}      # current intercept and slope`,
+    '§1 y_hat = w0 + w1 * x                # predictions',
+    '§2 residual = y - y_hat                # misses (red lines)',
+    '§4 mse = np.mean(residual ** 2)',
+    'mae = np.mean(np.abs(residual))',
+    'rmse = np.sqrt(mse)',
+    'r2 = 1 - np.sum(residual**2) / np.sum((y - y.mean())**2)',
+    'print(f"MSE={mse:.2f}  MAE={mae:.2f}  RMSE={rmse:.2f}  R2={r2:.3f}")', '',
+    '# one gradient-descent step',
+    `eta = ${(10 ** +$('lr').value).toPrecision(2)}`,
+    '§3 w0 = w0 - eta * (-2 * np.mean(residual))',
+    '§3 w1 = w1 - eta * (-2 * np.mean(x * residual))'];
+};
+const genSk = () => {
+  const ids = set('train'), te = set('test');
+  const L2 = ['import numpy as np', 'from sklearn.linear_model import LinearRegression',
+    'from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score', '',
+    'X_train = np.array([' + ids.map(i => D.x[i]).join(', ') + ']).reshape(-1, 1)',
+    'y_train = np.array([' + ids.map(i => D.y[i]).join(', ') + '])'];
+  if (te.length) L2.push('X_test = np.array([' + te.map(i => D.x[i]).join(', ') + ']).reshape(-1, 1)', 'y_test = np.array([' + te.map(i => D.y[i]).join(', ') + '])');
+  L2.push('', 'model = LinearRegression()', '§4 model.fit(X_train, y_train)            # least squares: minimises MSE',
+    '§3 print("w0 =", model.intercept_, " w1 =", model.coef_[0])', '§1 preds = model.predict(' + (te.length ? 'X_test' : 'X_train') + ')',
+    '§4 print("MSE :", mean_squared_error(' + (te.length ? 'y_test' : 'y_train') + ', preds))',
+    'print("MAE :", mean_absolute_error(' + (te.length ? 'y_test' : 'y_train') + ', preds))',
+    'print("R2  :", r2_score(' + (te.length ? 'y_test' : 'y_train') + ', preds))', '§1 print("5 hours ->", model.predict([[5]]))');
+  return L2;
+};
+const code = L.code($('code'), [{ name: 'NumPy from scratch', gen: genNp }, { name: 'scikit-learn', gen: genSk }]);
+L.keys($('keys'), [{ k: 1, label: 'Prediction ŷ' }, { k: 2, label: 'Residual y − ŷ' }, { k: 3, label: 'Parameters w₀, w₁' }, { k: 4, label: 'MSE (objective)' }]);
+function update() {
+  $('w0').value = w0; $('w1').value = w1; $('w0v').textContent = L.fmt(w0, 2); $('w1v').textContent = L.fmt(w1, 2);
+  const on = $('on').value, M = metrics(set(on));
+  $('stats').innerHTML = [['MSE', M.mse, 1], ['MAE', M.mae, 2], ['RMSE', M.rmse, 2], ['R²', M.r2, 3]].map(([a, v, d]) => `<div class="stat"><small>${a} (${on})</small><b>${isNaN(v) ? '—' : L.fmt(v, d)}</b></div>`).join('');
+  const ids = set(on), i0 = ids[0];
+  $('live').innerHTML = `For student 1 of the ${on} set: <span class="k-1">ŷ = ${L.fmt(w0, 2)} + ${L.fmt(w1, 2)} × ${D.x[i0]} = ${L.fmt(w0 + w1 * D.x[i0], 2)}</span>, ` +
+    `<span class="k-2">residual = ${D.y[i0]} − ${L.fmt(w0 + w1 * D.x[i0], 2)} = ${L.fmt(D.y[i0] - w0 - w1 * D.x[i0], 2)}</span>.<br>` +
+    `<span class="k-4">MSE = SS<sub>res</sub> / n = ${L.fmt(M.ss, 1)} / ${M.n} = ${L.fmt(M.mse, 2)}</span>; R² = 1 − ${L.fmt(M.ss, 1)} / ${L.fmt(M.st, 1)} = ${L.fmt(M.r2, 3)}. ` +
+    `Prediction for 5 hours: <span class="k-1">${L.fmt(w0 + 5 * w1, 1)}</span>.`;
+  if (L.key) L.setKey(L.key);
+  L.redrawAll(); code();
+}
+$('w0').addEventListener('input', e => { w0 = +e.target.value; update(); });
+$('w1').addEventListener('input', e => { w1 = +e.target.value; update(); });
+L.slider('lr', v => (10 ** v).toPrecision(2), () => code());
+['sq', 'on'].forEach(id => $(id).addEventListener('change', update));
+$('ds').addEventListener('change', () => { make(); update(); });
+$('newd').addEventListener('click', () => { seed++; make(); update(); });
+$('fit').addEventListener('click', () => { [w0, w1] = ols(); w0 = +w0.toFixed(2); w1 = +w1.toFixed(2); update(); $('narr').textContent = 'Least squares jumps straight to the bottom of the bowl in one calculation.'; });
+function gd(k) {
+  const ids = set('train'), eta = 10 ** +$('lr').value; let g0 = 0, g1 = 0;
+  for (let s = 0; s < k; s++) {
+    g0 = 0; g1 = 0; ids.forEach(i => { const e = D.y[i] - (w0 + w1 * D.x[i]); g0 += -2 * e / ids.length; g1 += -2 * D.x[i] * e / ids.length; });
+    w0 -= eta * g0; w1 -= eta * g1;
+    if (!isFinite(w0) || Math.abs(w1) > 1e6) { w0 = 40; w1 = 3; $('narr').textContent = 'The steps were too big and the weights blew up (diverged). Reset to w₀ = 40, w₁ = 3. Try a smaller η.'; return; }
+  }
+  w0 = Math.max(-1e3, Math.min(1e3, w0));
+  $('narr').innerHTML = `Gradient: ∂MSE/∂w₀ = ${L.fmt(g0, 2)}, ∂MSE/∂w₁ = ${L.fmt(g1, 2)}. Moved against it by η = ${eta.toPrecision(2)} → <b>w₀ = ${L.fmt(w0, 2)}, w₁ = ${L.fmt(w1, 2)}</b>, MSE = ${L.fmt(metrics(ids).mse, 2)}.`;
+}
+$('step').addEventListener('click', () => { gd(1); update(); });
+$('run').addEventListener('click', () => { gd(200); update(); });
+
+const T = [
+  ['Pick the 3-student slide dataset and press Fit by least squares. What line do you get?', 'w₁ = 6.25 and w₀ ≈ 58.33, so ŷ = 58.33 + 6.25x with MSE ≈ 1.39. Try w₀ = 50, w₁ = 10 (the line sketched on the slide): its predictions 70, 90, 110 miss by 0, −5 and −15, so MSE ≈ 83.3. Least squares picks the line with the smallest MSE. Both lines predict about 90 for 5 hours.'],
+  ['Simulated data, show squared errors on. Drag w₁ left and right. Why does the MSE curve look like a U?', 'Each residual is a straight-line function of w₁, and squaring it gives a parabola; the sum of parabolas is a parabola. Its lowest point is the best slope for the current w₀ (Week 5 slide "Loss Function 2D View").'],
+  ['Choose the dataset with one outlier and press Fit. Compare MAE and RMSE with the plain simulated data.', 'The outlier (2 hours, score 98) adds one very large residual. RMSE rises much more than MAE because the error is squared before averaging, so MSE/RMSE punish large misses; MAE is more robust to outliers.'],
+  ['Fit by least squares, then switch Score on to the test set. Is R² still high?', 'Usually a little lower than on training data, because the line was chosen using the training points only. The test set shows how well the model generalises to unseen students.'],
+  ['Set η to 0.1 (slider at −1) and press Next step a few times.', 'The steps are too large and the weights overshoot and grow (divergence); the page resets them. With η around 0.01 the MSE falls steadily. This is the learning rate trade-off you will meet again in neural networks (Week 4 and Week 10).'],
+  ['Set w₁ = 0 and w₀ equal to the average score. What is R²?', 'About 0 on the data you set w₀ from: a flat line at the mean explains none of the variance. R² < 0 means a model is worse than just predicting the mean.']
+];
+$('tasks').innerHTML = T.map(([q, a], i) => `<li><details class="try"><summary>${i + 1}. ${q}</summary><details class="ans"><summary>Show answer</summary><p>${a}</p></details></details></li>`).join('');
+L.slowmo($('slowmo'), { title: 'gradient descent finding the best line',
+  intro: 'Starts from a flat line (w₀ = 50, w₁ = 0) with η = 0.01 and walks downhill on the training MSE. Watch the line tilt, the gold dot slide down the MSE curve, and the steps get smaller as the curve flattens.',
+  script: () => {
+    let done = 0; const st = [{ say: () => `Start: w₀ = 50, w₁ = 0, a flat line at 50. Training MSE = ${metrics(set('train')).mse.toFixed(1)}. Every residual is large and positive, so the gradient says: tilt the line up.`, run: () => { $('on').value = 'train'; $('lr').value = -2; $('lrv').textContent = '0.010'; w0 = 50; w1 = 0; update(); }, ms: 3000 }];
+    [1, 1, 1, 1, 2, 5, 10, 20, 50, 100, 200, 500].forEach(k => st.push({ say: () => `After ${done} step${done > 1 ? 's' : ''}: ` + $('narr').innerHTML, run: () => { gd(k); done += k; update(); }, ms: 1700 }));
+    st.push({ say: () => { const [a, b] = ols(); return `After ${done} steps: w₀ = ${L.fmt(w0, 2)}, w₁ = ${L.fmt(w1, 2)}. Least squares gives the exact answer w₀ = ${L.fmt(a, 2)}, w₁ = ${L.fmt(b, 2)} in one calculation. The slope arrives fast but the intercept crawls, because hours (0–10) are much larger than the constant 1 that multiplies w₀. Libraries scale features first to fix this.`; }, ms: 4000 });
+    return st;
+  }, reset: () => { w0 = 50; w1 = 3.5; update(); } });
+make(); update();
+}</script>
+</body></html>
