@@ -146,7 +146,6 @@ pre.code span.hl{background:light-dark(#fff3c4,#3d3214);border-left-color:var(--
   <div class="eqs card">
     <div class="eq">\( \class{k-1}{z} = \class{k-1}{w_0 + w_1x_1 + w_2x_2} \qquad \sigma(z) = \frac{1}{1+e^{-z}} \qquad \hat y = \begin{cases}1 & \sigma(z) \ge \class{k-3}{\tau}\\ 0 & \text{otherwise}\end{cases}\)</div>
     <div class="eq">\( \text{Accuracy} = \frac{TP+TN}{\text{Total}} \quad \class{k-4}{\text{Precision}} = \frac{TP}{TP+\class{k-2}{FP}} \quad \class{k-4}{\text{Recall}} = \frac{TP}{TP+\class{k-2}{FN}} \quad \class{k-4}{F_1} = 2\cdot\frac{P\cdot R}{P+R}\)</div>
-    <div class="eq">\( \text{update: } w \leftarrow w - \eta\,(\sigma(z_i)-y_i)\,x_i \ \ \text{(logistic)} \qquad w \leftarrow w + \eta\,(y_i-\hat y_i)\,x_i \ \ \text{(perceptron)}\)</div>
     <div class="live" id="live"></div>
   </div>
 </div></section>
